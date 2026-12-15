@@ -19,7 +19,10 @@ export async function POST(request: NextRequest) {
 
   const parsed = registrationSchema.safeParse(await readJson(request));
   if (!parsed.success) {
-    return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Check the registration details." }, { status: 400 });
+    return NextResponse.json(
+      { error: parsed.error.issues[0]?.message ?? "Check the registration details." },
+      { status: 400 }
+    );
   }
 
   const email = normalizeEmail(parsed.data.email);
@@ -40,7 +43,7 @@ export async function POST(request: NextRequest) {
     const now = new Date();
     const expiresAt = new Date(now.getTime() + 30 * 60 * 1000);
 
-    const created = await prisma.$transaction(async (tx) => {
+    await prisma.$transaction(async (tx) => {
       const institution = await tx.institution.create({
         data: {
           name: parsed.data.institutionName,
@@ -74,7 +77,6 @@ export async function POST(request: NextRequest) {
           entityId: user.id
         }
       });
-      return { userId: user.id };
     });
 
     try {
