@@ -30,7 +30,7 @@ export async function POST(request: NextRequest) {
           purpose: "PASSWORD_RESET",
           usedAt: null,
           expiresAt: { gt: now },
-          user: { emailVerifiedAt: { not: null } }
+          user: { is: { emailVerifiedAt: { not: null } } }
         },
         select: { id: true, userId: true }
       });
