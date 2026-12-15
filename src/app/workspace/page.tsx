@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { getAuthenticatedInstitutionContext } from "@/lib/auth";
+import { hasInstitutionPermission } from "@/lib/authorization";
 import { prisma } from "@/lib/prisma";
 import { LogoutButton } from "../logout-button";
 
@@ -29,6 +30,13 @@ export default async function WorkspacePage({
 
   const context = await getAuthenticatedInstitutionContext(institutionId);
   if (!context) redirect("/login");
+
+  if (
+    !hasInstitutionPermission(context.role, "students:read") &&
+    !hasInstitutionPermission(context.role, "attendance:read")
+  ) {
+    return <main className="grid min-h-screen place-items-center p-6"><p role="alert" className="rounded-2xl border border-[var(--border)] bg-white p-6">لا تملك صلاحية عرض مؤشرات المؤسسة.</p></main>;
+  }
 
   const today = new Date();
   today.setUTCHours(0, 0, 0, 0);
@@ -68,7 +76,7 @@ export default async function WorkspacePage({
     <main className="min-h-screen px-4 py-6 sm:px-8 lg:px-12">
       <div className="mx-auto max-w-7xl">
         <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border)] pb-5">
-          <a href="/workspace" className="flex items-center gap-3">
+          <a href={`/workspace?institutionId=${encodeURIComponent(context.institutionId)}`} className="flex items-center gap-3">
             <span className="grid h-11 w-11 place-items-center rounded-2xl bg-[var(--brand)] text-xl font-bold text-white">م</span>
             <span>
               <span className="block text-xl font-bold">مِرفاد</span>
