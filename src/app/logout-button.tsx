@@ -8,7 +8,7 @@ export function LogoutButton() {
   async function logout() {
     setBusy(true);
     try {
-      await fetch("/api/auth/logout", { method: "POST" });
+      await fetch("/api/v1/auth/logout", { method: "POST" });
     } finally {
       window.location.assign("/");
     }
