@@ -26,7 +26,7 @@ export async function getAttendanceReport(context: InstitutionContext, input: un
   if (!parsed.success) throw new ReportValidationError(parsed.error.issues[0]?.message ?? "Invalid report dates.");
   const from = new Date(`${parsed.data.from}T00:00:00.000Z`);
   const to = new Date(`${parsed.data.to}T00:00:00.000Z`);
-  if (from > to || to.getTime() - from.getTime() > 90 * 24 * 60 * 60 * 1000) {
+  if (from > to || to.getTime() - from.getTime() >= 90 * 24 * 60 * 60 * 1000) {
     throw new ReportValidationError("Choose a range of at most 90 days.");
   }
   if (parsed.data.classGroupId) {
