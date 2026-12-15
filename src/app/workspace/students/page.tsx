@@ -5,6 +5,7 @@ import { hasInstitutionPermission } from "@/lib/authorization";
 import { searchStudents } from "@/lib/students";
 import { prisma } from "@/lib/prisma";
 import { StudentActions } from "./student-actions";
+import { StudentList } from "./student-list";
 
 export const metadata: Metadata = {
   title: "إدارة الطلاب | مِرفاد",
@@ -84,37 +85,17 @@ export default async function StudentsPage({
           </form>
         </section>
 
-        <section className="mt-5 overflow-hidden rounded-2xl border border-[var(--border)] bg-white">
-          <div className="border-b border-[var(--border)] p-5">
-            <h2 className="font-bold">النتائج ({result.students.length})</h2>
-          </div>
-          {result.students.length === 0 ? (
-            <p className="p-8 text-center text-[var(--muted)]">لا توجد سجلات تطابق البحث.</p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[640px] text-right text-sm">
-                <thead className="bg-[var(--background)] text-[var(--muted)]">
-                  <tr><th className="p-4">رقم الطالب</th><th className="p-4">الاسم</th><th className="p-4">الفصل</th><th className="p-4">الحالة</th></tr>
-                </thead>
-                <tbody>
-                  {result.students.map((student) => (
-                    <tr key={student.id} className="border-t border-[var(--border)]">
-                      <td className="p-4 font-medium" dir="ltr">{student.studentNumber}</td>
-                      <td className="p-4">{student.firstName} {student.lastName}</td>
-                      <td className="p-4">{student.classGroup?.name ?? "غير مسند"}</td>
-                      <td className="p-4">{student.status === "ACTIVE" ? "نشط" : "غير نشط"}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-          {result.nextCursor && (
-            <a href={`?institutionId=${encodeURIComponent(context.institutionId)}&q=${encodeURIComponent(params.q ?? "")}&classGroupId=${encodeURIComponent(params.classGroupId ?? "")}&cursor=${encodeURIComponent(result.nextCursor)}`} className="block border-t border-[var(--border)] p-4 text-center font-semibold text-[var(--brand)]">
-              عرض الصفحة التالية
-            </a>
-          )}
-        </section>
+        <div className="mt-5">
+          <StudentList
+            institutionId={context.institutionId}
+            students={result.students}
+            classes={classes}
+            canManage={canManage}
+            nextCursor={result.nextCursor}
+            query={params.q ?? ""}
+            classGroupId={params.classGroupId ?? ""}
+          />
+        </div>
       </div>
     </main>
   );
