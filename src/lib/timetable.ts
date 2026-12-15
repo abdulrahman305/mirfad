@@ -78,6 +78,15 @@ export async function createTimetablePlan(context: InstitutionContext, input: un
         planId: plan.id
       }))
     });
+    await tx.classTeacherAssignment.createMany({
+      data: parsed.data.requirements.map((requirement) => ({
+        institutionId: context.institutionId,
+        classGroupId: requirement.classGroupId,
+        teacherUserId: requirement.teacherUserId,
+        subject: requirement.subject
+      })),
+      skipDuplicates: true
+    });
     await tx.auditEvent.create({
       data: {
         institutionId: context.institutionId,
@@ -95,7 +104,12 @@ export async function createTimetablePlan(context: InstitutionContext, input: un
 export async function listTimetablePlans(context: InstitutionContext) {
   assertInstitutionPermission(context, "timetable:read");
   return prisma.timetablePlan.findMany({
-    where: { institutionId: context.institutionId },
+    where: {
+      institutionId: context.institutionId,
+      ...(context.role === "TEACHER" ? {
+        requirements: { some: { teacherUserId: context.userId } }
+      } : {})
+    },
     orderBy: [{ createdAt: "desc" }],
     select: {
       id: true,
@@ -126,6 +140,13 @@ export async function getTimetablePlan(context: InstitutionContext, planId: stri
     }
   });
   if (!plan) throw new TimetableValidationError("Timetable plan not found.");
+  if (context.role === "TEACHER") {
+    return {
+      ...plan,
+      requirements: plan.requirements.filter((item) => item.teacherUserId === context.userId),
+      slots: plan.slots.filter((item) => item.teacherUserId === context.userId)
+    };
+  }
   return plan;
 }
 
