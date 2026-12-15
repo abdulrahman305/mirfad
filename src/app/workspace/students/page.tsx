@@ -4,6 +4,7 @@ import { getAuthenticatedInstitutionContext } from "@/lib/auth";
 import { hasInstitutionPermission } from "@/lib/authorization";
 import { searchStudents } from "@/lib/students";
 import { prisma } from "@/lib/prisma";
+import { getAccessibleClassIds } from "@/lib/class-scope";
 import { StudentActions } from "./student-actions";
 import { StudentList } from "./student-list";
 
@@ -31,13 +32,17 @@ export default async function StudentsPage({
     return <AccessDenied />;
   }
 
+  const accessibleClassIds = await getAccessibleClassIds(context);
   const [institution, classes, result] = await Promise.all([
     prisma.institution.findUnique({
       where: { id: context.institutionId },
       select: { name: true }
     }),
     prisma.classGroup.findMany({
-      where: { institutionId: context.institutionId },
+      where: {
+        institutionId: context.institutionId,
+        ...(accessibleClassIds === null ? {} : { id: { in: accessibleClassIds } })
+      },
       orderBy: [{ academicYear: "desc" }, { name: "asc" }],
       select: { id: true, name: true, academicYear: true }
     }),
