@@ -1,33 +1,52 @@
-# Deployment to Plesk
+# Self-hosted deployment and operations
 
-MIRFAD is a server-rendered Next.js application. The recommended deployment path keeps the application, database, and uploaded data on the managed Plesk server.
+MIRFAD is deployed on infrastructure controlled by its owner. Vercel, Railway, Render, Supabase-hosted runtime services, and other mandatory third-party application-hosting platforms are not part of the production architecture.
 
-## Automatic deployment from GitHub
+## Target production architecture
 
-1. In Plesk, open the `mirfad.me` domain and add the repository `abdulrahman305/mirfad` as a remote Git repository.
-2. Select the `main` branch, set the repository to deploy into the Node.js application root, and select automatic deployment.
-3. In the repository settings in Plesk, copy the generated Webhook URL. Add that URL under **GitHub → Settings → Webhooks** and select **Just the push event**. Keep the URL private; it is a deployment credential.
-4. In Plesk's additional deployment actions, run:
+- **Compute:** the existing owner-managed AlmaLinux/Plesk server, subject to a capacity and security audit. The application runs as a dedicated, unprivileged Linux service account.
+- **Web runtime:** Node.js 22 LTS and the Next.js production server, behind the server's Nginx/Apache reverse proxy and Plesk-managed TLS. Do not use `next dev` in production.
+- **Database:** PostgreSQL managed on infrastructure controlled by the owner. The application uses Prisma. MariaDB is not supported by the current Prisma schema.
+- **Files:** private server-side storage with explicit size/type limits, non-public storage paths, and a backup policy. Do not put student files in a public web directory.
+- **Email:** owner-configured SMTP relay. Email verification remains mandatory for every platform account; Microsoft integration is optional and must never replace the verified-email identity.
+- **Operations:** GitHub is the source-code and review system, not the production runtime. Plesk/server is the deployment and runtime control plane. GitHub Actions provides build/test checks only.
 
-   ```sh
-   npm ci
-   npx prisma generate
-   npm run build
-   ```
+## Release process
 
-5. Run Plesk's Next.js auto-configuration, enable the Node.js application in production mode, and confirm the generated startup configuration starts the production Next.js server. Confirm the environment variables are configured in Plesk.
-6. Push a small reviewed change to `main`. Confirm the Plesk deployment record reports success and the site responds over HTTPS.
+1. Review and merge a change only after CI passes and its security impact is understood.
+2. Take a verified PostgreSQL backup before any schema migration.
+3. Fetch the approved commit on the server and install exactly from the committed lockfile using `npm ci`.
+4. Run `npx prisma generate`, then `npm run build`.
+5. Apply reviewed migrations explicitly with `npx prisma migrate deploy`. Never run migrations automatically on every application restart or unreviewed push.
+6. Start/reload the production process using the server's service manager or the supported Plesk Node.js integration.
+7. Run health checks against the local upstream and public HTTPS endpoint. Verify authentication, email delivery, and database connectivity without using real student data.
+8. Keep the previous known-good release available and document the rollback command. A failed health check must stop promotion and restore the previous release.
 
-Plesk's Git webhook is the trigger for publishing. GitHub Actions is used separately to check each push and pull request; the application is not deployed by GitHub-hosted runners.
+## Reliability and security requirements
 
-## Database and release safety
+- Run the application as a dedicated non-root user; keep PostgreSQL private to localhost or a private network.
+- Expose only required web ports publicly. Restrict SSH and administrative interfaces to trusted IPs or a VPN; enforce key-based SSH and MFA in Plesk where available.
+- Keep secrets in Plesk/server environment configuration or a root-readable secret store. Never commit `.env` files, tokens, database URLs, SMTP passwords, private keys, or webhook URLs.
+- Set `DATABASE_URL`, `AUTH_RATE_LIMIT_SECRET`, `APP_URL`, and SMTP settings before enabling public registration.
+- Use TLS, secure cookies, rate limits, audit logs, least-privilege database credentials, and tenant-scoped authorization.
+- Back up PostgreSQL and uploaded files on a schedule to a separate owner-controlled destination; encrypt backups, restrict access, and regularly test restoration.
+- Monitor disk space, memory, CPU, database connections, application errors, HTTP 5xx, certificate expiry, and backup freshness. Alert on failed backups and failed health checks.
+- Do not claim production readiness until restore testing, tenant-isolation tests, CI, and public health checks have passed.
 
-- Create and verify a PostgreSQL database before starting the app. The Prisma schema does not use MariaDB.
-- Take a database backup and review migration impact before running `npx prisma migrate deploy`. Do not automatically migrate a production database as part of every code push.
-- Configure `DATABASE_URL`, `AUTH_RATE_LIMIT_SECRET`, `APP_URL`, and the SMTP settings in Plesk's environment settings. Keep values out of Git and deployment logs.
-- Email verification and password recovery require working SMTP credentials.
-- Run the GitHub Actions checks before merging changes into `main`.
+## Managing the server from ChatGPT
 
-## Current deployment status
+The intended operator workflow is a narrow, authenticated management channel from ChatGPT to the owner-controlled server. It should expose audited, allow-listed operations such as:
 
-The project has been cloned into the Plesk deployment flow, but Plesk has not reported a completed deployment. The hosting control panel became unreachable during setup. Automatic deployment cannot be considered active until the Plesk Git repository and push webhook are configured and a successful deployment is confirmed.
+- inspect service status, deployment version, health checks, resource usage, and recent redacted logs;
+- run approved build and test commands;
+- create a database backup and verify its completion;
+- deploy a specific reviewed commit, run health checks, and roll back to a named previous release;
+- inspect TLS expiry, disk capacity, queue status, and backup age.
+
+This channel must not be an unrestricted public shell. Use a dedicated service identity, short-lived credentials, VPN or mutually authenticated transport, command allow-lists, immutable audit logs, and explicit approval for destructive or production-impacting actions (including migrations, database restore, firewall changes, and deleting data). Never send secrets or student records into chat or logs.
+
+## Current verified status
+
+- The repository contains a Plesk deployment guide and the application uses Next.js with Prisma/PostgreSQL.
+- The actual server connection, Plesk Git remote/webhook, production environment variables, SMTP, database backup/restore, and public deployment have **not** been verified from this repository.
+- A successful deployment must be confirmed from the server and by an HTTPS health check. Documentation alone is not proof that deployment is active.
