@@ -3,6 +3,7 @@ import { getAuthenticatedInstitutionContext } from "@/lib/auth";
 import { createClassGroup } from "@/lib/students";
 import { prisma } from "@/lib/prisma";
 import { assertInstitutionPermission } from "@/lib/authorization";
+import { getAccessibleClassIds } from "@/lib/class-scope";
 import { hasSameOrigin, readJson, serviceErrorResponse } from "@/lib/http";
 
 export const runtime = "nodejs";
@@ -17,8 +18,12 @@ export async function GET(
 
   try {
     assertInstitutionPermission(context, "students:read");
+    const accessibleClassIds = await getAccessibleClassIds(context);
     const classes = await prisma.classGroup.findMany({
-      where: { institutionId },
+      where: {
+        institutionId,
+        ...(accessibleClassIds === null ? {} : { id: { in: accessibleClassIds } })
+      },
       orderBy: [{ academicYear: "desc" }, { name: "asc" }],
       select: { id: true, name: true, gradeLevel: true, academicYear: true }
     });
