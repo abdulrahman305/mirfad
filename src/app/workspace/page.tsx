@@ -128,6 +128,13 @@ export default async function WorkspacePage({
               <span className="mt-4 inline-block font-semibold text-[var(--brand)]">فتح الجداول ←</span>
             </a>
           )}
+          {hasInstitutionPermission(context.role, "reports:read") && (
+            <a href={`/workspace/reports?institutionId=${encodeURIComponent(context.institutionId)}`} className="rounded-2xl border border-[var(--border)] bg-white p-6 transition hover:shadow-md">
+              <h2 className="text-xl font-bold">التقارير التشغيلية</h2>
+              <p className="mt-2 leading-7 text-[var(--muted)]">راجع الغياب المتكرر ومتوسطات النتائج المنشورة ونزّل تقارير CSV المصرح بها.</p>
+              <span className="mt-4 inline-block font-semibold text-[var(--brand)]">فتح التقارير ←</span>
+            </a>
+          )}
         </section>
       </div>
     </main>
