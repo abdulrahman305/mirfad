@@ -6,7 +6,7 @@ import { importStudents } from "@/lib/students";
 import { hasSameOrigin, serviceErrorResponse } from "@/lib/http";
 
 export const runtime = "nodejs";
-const MAX_REQUEST_BYTES = 2.5 * 1024 * 1024;
+const MAX_REQUEST_BYTES = 3 * 1024 * 1024;
 
 export async function POST(
   request: NextRequest,
