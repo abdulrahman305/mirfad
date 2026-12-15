@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
 type ClassOption = { id: string; name: string; academicYear: string };
@@ -21,6 +21,7 @@ export function StudentActions({
   canManage: boolean;
 }) {
   const router = useRouter();
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [csv, setCsv] = useState("");
   const [fileName, setFileName] = useState("");
   const [classGroupId, setClassGroupId] = useState("");
@@ -66,6 +67,7 @@ export function StudentActions({
     if (file.size > 2 * 1024 * 1024) {
       setCsv("");
       setFileName("");
+      if (fileInputRef.current) fileInputRef.current.value = "";
       setError("يجب ألا يتجاوز حجم ملف CSV مقدار 2 ميغابايت.");
       return;
     }
@@ -124,6 +126,7 @@ export function StudentActions({
       setPreview(null);
       setCsv("");
       setFileName("");
+      if (fileInputRef.current) fileInputRef.current.value = "";
       router.refresh();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "تعذر استيراد الطلاب.");
@@ -165,7 +168,7 @@ export function StudentActions({
         <div className="mt-4 grid gap-3">
           <label className="grid gap-2 text-sm font-semibold">
             ملف CSV
-            <input type="file" accept=".csv,text/csv" onChange={(event) => void readFile(event.currentTarget.files?.[0])} className="rounded-xl border border-[var(--border)] p-3 text-sm" />
+            <input ref={fileInputRef} type="file" accept=".csv,text/csv" onChange={(event) => void readFile(event.currentTarget.files?.[0])} className="rounded-xl border border-[var(--border)] p-3 text-sm" />
           </label>
           {fileName && <p className="text-sm text-[var(--muted)]">{fileName}</p>}
           <label className="grid gap-2 text-sm font-semibold">
