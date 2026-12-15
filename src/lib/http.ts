@@ -10,7 +10,8 @@ export function hasSameOrigin(request: Request): boolean {
 
   const origin = request.headers.get("origin");
   const host = new URL(request.url).host;
-  if (!origin || !host) return false;
+  if (!origin) return request.headers.get("x-mirfad-client") === "native";
+  if (!host) return false;
 
   try {
     return new URL(origin).host.toLowerCase() === host.toLowerCase();
