@@ -96,6 +96,11 @@ export async function recordClassAttendance(
 
     let created = 0;
     let updated = 0;
+    const changes: Array<{
+      studentId: string;
+      previousStatus: string | null;
+      status: string;
+    }> = [];
 
     for (const entry of entries) {
       const previousStatus = previousByStudent.get(entry.studentId);
@@ -124,9 +129,14 @@ export async function recordClassAttendance(
 
       if (previousStatus === undefined) created += 1;
       else updated += 1;
+      changes.push({
+        studentId: entry.studentId,
+        previousStatus: previousStatus ?? null,
+        status: entry.status
+      });
     }
 
-    if (created + updated > 0) {
+    if (changes.length > 0) {
       await tx.auditEvent.create({
         data: {
           institutionId: context.institutionId,
@@ -134,13 +144,13 @@ export async function recordClassAttendance(
           action: "attendance.class_bulk_recorded",
           entityType: "ClassGroup",
           entityId: classGroupId,
-          metadata: { date: dateKey, created, updated }
+          metadata: { date: dateKey, created, updated, changes }
         }
       });
     }
 
     return { date: dateKey, classGroupId, created, updated, unchanged: entries.length - created - updated };
-  });
+  }, { isolationLevel: "Serializable" });
 }
 
 export async function getClassAttendance(
