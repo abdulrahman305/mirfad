@@ -4,19 +4,22 @@
 - [x] Define product principles and initial architecture.
 - [x] Establish Next.js, TypeScript, Tailwind, and Prisma scaffold.
 - [ ] Install dependencies and validate build/type checks.
-- [ ] Add automated CI checks.
+- [x] Add CI steps for type checking, unit tests, lint, and build (results still need to pass).
 
 ## Phase 1 — Identity and institutions
 - [ ] Registration with mandatory email verification.
 - [ ] Secure sign-in, session lifecycle, password reset, and rate limits.
 - [ ] Institution creation and membership.
-- [ ] Server-side tenant isolation and role/permission checks.
-- [ ] Security and authorization tests.
+- [x] Define role-to-operation permission checks for institution-scoped services.
+- [ ] Resolve trusted user and institution context from a verified server session.
+- [ ] Security and authorization tests for authenticated routes and tenant isolation.
 
 ## Phase 2 — Core operational workflows
-- [ ] Student records and bulk import.
-- [ ] Class and academic structure management.
-- [ ] Attendance capture and follow-up.
+- [x] Add initial Student, ClassGroup, and AttendanceRecord data models with an additive migration.
+- [x] Add a tenant-scoped bulk attendance service with complete-roster validation, correction permissions, and audit events.
+- [ ] Student registration, profiles, bulk import, and class assignment workflows.
+- [ ] Class and academic structure management endpoints and interface.
+- [ ] Attendance capture interface, authenticated endpoints, history, and reports.
 - [ ] Timetable generation and conflict handling.
 - [ ] Exams and controlled grade entry.
 
@@ -34,3 +37,6 @@
 
 ## Definition of done
 A feature is complete only when its server-side authorization, validation, error states, tests, and documentation are implemented. Mock data must be clearly labeled and must never be presented as live institutional data.
+
+## Current release boundary
+The repository still has no authentication/session implementation and no configured email provider. Attendance functions are backend services only; no unauthenticated route or demo data is exposed. Do not deploy this foundation until Prisma schema validation, migration review, CI, and authenticated workflow tests pass.
