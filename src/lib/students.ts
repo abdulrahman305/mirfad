@@ -5,6 +5,7 @@ import {
   type InstitutionContext
 } from "./authorization";
 import { prisma } from "./prisma";
+import { assertClassAccess, getAccessibleClassIds } from "./class-scope";
 
 const classInputSchema = z.object({
   name: z.string().trim().min(1).max(100),
@@ -222,10 +223,14 @@ export async function searchStudents(
   }
 
   const { query, classGroupId, status, limit, cursor } = parsed.data;
+  const accessibleClassIds = await getAccessibleClassIds(context);
+  if (classGroupId && accessibleClassIds) await assertClassAccess(context, classGroupId);
+  const effectiveClassGroupId = classGroupId ??
+    (accessibleClassIds === null ? undefined : { in: accessibleClassIds });
   const students = await prisma.student.findMany({
     where: {
       institutionId: context.institutionId,
-      ...(classGroupId ? { classGroupId } : {}),
+      ...(effectiveClassGroupId ? { classGroupId: effectiveClassGroupId } : {}),
       ...(status ? { status } : {}),
       ...(query
         ? {
@@ -387,6 +392,10 @@ export async function getStudentProfile(context: InstitutionContext, studentId: 
     }
   });
   if (!student) throw new StudentWorkflowValidationError("Student not found in this institution.");
+  if (context.role === "TEACHER") {
+    if (!student.classGroupId) throw new Error("Forbidden: unassigned students are not in the current teacher's scope.");
+    await assertClassAccess(context, student.classGroupId);
+  }
 
   const [history, gradeRecords] = await Promise.all([
     prisma.auditEvent.findMany({
