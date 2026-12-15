@@ -44,6 +44,11 @@ model Institution {
   classes     ClassGroup[]
   students    Student[]
   attendance  AttendanceRecord[]
+  assessments Assessment[]
+  timetablePlans TimetablePlan[]
+  teacherAvailability TeacherAvailability[]
+  notifications Notification[]
+  messageDrafts MessageDraft[]
 }
 
 model User {
@@ -57,6 +62,7 @@ model User {
   memberships     Membership[]
   sessions        UserSession[]
   accountTokens   AccountToken[]
+  notifications   Notification[]
 }
 
 model UserSession {
@@ -118,6 +124,9 @@ model ClassGroup {
   updatedAt     DateTime     @updatedAt
   institution   Institution  @relation(fields: [institutionId], references: [id], onDelete: Cascade)
   students      Student[]
+  assessments   Assessment[]
+  timetableRequirements TimetableRequirement[]
+  timetableSlots TimetableSlot[]
 
   @@unique([institutionId, name, academicYear])
   @@index([institutionId, academicYear])
@@ -136,6 +145,7 @@ model Student {
   institution   Institution    @relation(fields: [institutionId], references: [id], onDelete: Cascade)
   classGroup    ClassGroup?    @relation(fields: [classGroupId], references: [id], onDelete: Restrict)
   attendance    AttendanceRecord[]
+  gradeRecords  GradeRecord[]
 
   @@unique([institutionId, studentNumber])
   @@index([institutionId, lastName, firstName])
