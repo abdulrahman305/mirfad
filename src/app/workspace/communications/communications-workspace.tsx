@@ -33,7 +33,8 @@ export function CommunicationsWorkspace({
 
   async function createDraft(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const values = Object.fromEntries(new FormData(event.currentTarget).entries());
+    const form = event.currentTarget;
+    const values = Object.fromEntries(new FormData(form).entries());
     setBusyId("new");
     setError("");
     setMessage("");
@@ -45,8 +46,12 @@ export function CommunicationsWorkspace({
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error ?? "تعذر حفظ المسودة.");
-      setDrafts((current) => [result.draft, ...current]);
-      event.currentTarget.reset();
+      setDrafts((current) => [{
+        ...result.draft,
+        createdAt: new Date(result.draft.createdAt),
+        sentAt: result.draft.sentAt ? new Date(result.draft.sentAt) : null
+      }, ...current]);
+      form.reset();
       setMessage("تم حفظ المسودة. لا يتم إرسال رسائل خارج مِرفاد.");
       router.refresh();
     } catch (cause) {
