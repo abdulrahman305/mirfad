@@ -183,6 +183,11 @@ enum TimetableStatus {
   PUBLISHED
 }
 
+enum MessageDraftStatus {
+  DRAFT
+  SENT
+}
+
 model Assessment {
   id            String           @id @default(cuid())
   institutionId String
@@ -282,4 +287,37 @@ model TeacherAvailability {
 
   @@unique([institutionId, teacherUserId, dayOfWeek, periodIndex])
   @@index([institutionId, teacherUserId])
+}
+
+model MessageDraft {
+  id            String            @id @default(cuid())
+  institutionId String
+  createdById   String
+  recipientId   String
+  title         String
+  body          String
+  status        MessageDraftStatus @default(DRAFT)
+  sentAt        DateTime?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+  institution   Institution      @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+
+  @@index([institutionId, status, createdAt])
+  @@index([recipientId, createdAt])
+}
+
+model Notification {
+  id            String      @id @default(cuid())
+  institutionId String
+  recipientId   String
+  draftId       String?     @unique
+  title         String
+  body          String
+  readAt        DateTime?
+  createdAt     DateTime    @default(now())
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  recipient     User        @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+
+  @@index([recipientId, readAt, createdAt])
+  @@index([institutionId, createdAt])
 }
