@@ -301,6 +301,7 @@ model MessageDraft {
   createdAt     DateTime          @default(now())
   updatedAt     DateTime          @updatedAt
   institution   Institution      @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  notification  Notification?
 
   @@index([institutionId, status, createdAt])
   @@index([recipientId, createdAt])
@@ -317,6 +318,7 @@ model Notification {
   createdAt     DateTime    @default(now())
   institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
   recipient     User        @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+  draft         MessageDraft? @relation(fields: [draftId], references: [id], onDelete: SetNull)
 
   @@index([recipientId, readAt, createdAt])
   @@index([institutionId, createdAt])
