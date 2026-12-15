@@ -178,6 +178,11 @@ enum AssessmentStatus {
   PUBLISHED
 }
 
+enum TimetableStatus {
+  DRAFT
+  PUBLISHED
+}
+
 model Assessment {
   id            String           @id @default(cuid())
   institutionId String
@@ -213,4 +218,68 @@ model GradeRecord {
 
   @@unique([assessmentId, studentId])
   @@index([studentId, createdAt])
+}
+
+model TimetablePlan {
+  id            String          @id @default(cuid())
+  institutionId String
+  name          String
+  academicYear  String
+  daysPerWeek   Int             @default(5)
+  periodsPerDay Int             @default(7)
+  status        TimetableStatus @default(DRAFT)
+  createdById   String
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  institution   Institution    @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  requirements  TimetableRequirement[]
+  slots         TimetableSlot[]
+
+  @@index([institutionId, academicYear, status])
+}
+
+model TimetableRequirement {
+  id            String        @id @default(cuid())
+  planId        String
+  classGroupId  String
+  teacherUserId String
+  subject       String
+  periodsPerWeek Int
+  roomName      String?
+  plan          TimetablePlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  classGroup    ClassGroup    @relation(fields: [classGroupId], references: [id], onDelete: Cascade)
+
+  @@index([planId, classGroupId])
+  @@index([planId, teacherUserId])
+}
+
+model TimetableSlot {
+  id            String        @id @default(cuid())
+  planId        String
+  classGroupId  String
+  teacherUserId String
+  subject       String
+  roomName      String?
+  dayOfWeek     Int
+  periodIndex   Int
+  createdAt     DateTime      @default(now())
+  plan          TimetablePlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  classGroup    ClassGroup    @relation(fields: [classGroupId], references: [id], onDelete: Cascade)
+
+  @@unique([planId, classGroupId, dayOfWeek, periodIndex])
+  @@index([planId, teacherUserId, dayOfWeek, periodIndex])
+  @@index([planId, roomName, dayOfWeek, periodIndex])
+}
+
+model TeacherAvailability {
+  id            String      @id @default(cuid())
+  institutionId String
+  teacherUserId String
+  dayOfWeek     Int
+  periodIndex   Int
+  isAvailable   Boolean     @default(false)
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+
+  @@unique([institutionId, teacherUserId, dayOfWeek, periodIndex])
+  @@index([institutionId, teacherUserId])
 }
