@@ -1,0 +1,55 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { getAuthenticatedInstitutionContext } from "@/lib/auth";
+import { parseStudentCsv } from "@/lib/student-csv";
+import { importStudents } from "@/lib/students";
+import { hasSameOrigin, serviceErrorResponse } from "@/lib/http";
+
+export const runtime = "nodejs";
+const MAX_REQUEST_BYTES = 2.5 * 1024 * 1024;
+
+export async function POST(
+  request: NextRequest,
+  { params }: { params: Promise<{ institutionId: string }> }
+) {
+  if (!hasSameOrigin(request)) {
+    return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
+  }
+  const declaredSize = Number(request.headers.get("content-length") ?? 0);
+  if (declaredSize > MAX_REQUEST_BYTES) {
+    return NextResponse.json({ error: "CSV files must be 2 MB or smaller." }, { status: 413 });
+  }
+
+  const { institutionId } = await params;
+  const context = await getAuthenticatedInstitutionContext(institutionId);
+  if (!context) return NextResponse.json({ error: "Sign in with access to this institution." }, { status: 401 });
+
+  try {
+    const raw = await request.text();
+    if (new TextEncoder().encode(raw).byteLength > MAX_REQUEST_BYTES) {
+      return NextResponse.json({ error: "CSV files must be 2 MB or smaller." }, { status: 413 });
+    }
+    const body: unknown = JSON.parse(raw);
+    if (!body || typeof body !== "object") {
+      return NextResponse.json({ error: "Provide CSV data or validated student rows." }, { status: 400 });
+    }
+
+    const payload = body as { csv?: unknown; classGroupId?: unknown; students?: unknown };
+    const input = typeof payload.csv === "string"
+      ? {
+          classGroupId: typeof payload.classGroupId === "string" ? payload.classGroupId : undefined,
+          students: parseStudentCsv(payload.csv)
+        }
+      : body;
+
+    const result = await importStudents(context, input);
+    return NextResponse.json(result, { status: 201 });
+  } catch (error) {
+    if (error instanceof SyntaxError) {
+      return NextResponse.json({ error: "The request body is not valid JSON." }, { status: 400 });
+    }
+    if (error instanceof Error && error.name === "Error") {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+    return serviceErrorResponse(error);
+  }
+}
