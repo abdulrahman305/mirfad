@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 
-type AuthMode = "login" | "register" | "verify" | "forgot" | "reset";
+type AuthMode = "login" | "register" | "verify" | "forgot" | "reset" | "resend";
 type InstitutionChoice = { id: string; name: string; slug: string; role: string };
 
 const endpoint: Record<AuthMode, string> = {
@@ -10,7 +10,8 @@ const endpoint: Record<AuthMode, string> = {
   register: "/api/auth/register",
   verify: "/api/auth/verify-email",
   forgot: "/api/auth/forgot-password",
-  reset: "/api/auth/reset-password"
+  reset: "/api/auth/reset-password",
+  resend: "/api/auth/resend-verification"
 };
 
 const labels: Record<AuthMode, { title: string; submit: string }> = {
@@ -18,7 +19,8 @@ const labels: Record<AuthMode, { title: string; submit: string }> = {
   register: { title: "إنشاء حساب مِرفاد", submit: "إنشاء الحساب" },
   verify: { title: "تأكيد البريد الإلكتروني", submit: "تأكيد البريد" },
   forgot: { title: "استعادة كلمة المرور", submit: "إرسال تعليمات الاستعادة" },
-  reset: { title: "تعيين كلمة مرور جديدة", submit: "حفظ كلمة المرور" }
+  reset: { title: "تعيين كلمة مرور جديدة", submit: "حفظ كلمة المرور" },
+  resend: { title: "إعادة إرسال التأكيد", submit: "إرسال رابط التأكيد" }
 };
 
 export function AuthForm({ mode, token = "" }: { mode: AuthMode; token?: string }) {
@@ -89,6 +91,7 @@ export function AuthForm({ mode, token = "" }: { mode: AuthMode; token?: string 
           {mode === "verify" && "أكد ملكيتك للبريد الإلكتروني لبدء استخدام حسابك."}
           {mode === "forgot" && "أدخل بريد حسابك. سنرسل رابطاً آمناً إذا كان الحساب مؤهلاً."}
           {mode === "reset" && "اختر كلمة مرور جديدة لا تقل عن 12 حرفاً."}
+          {mode === "resend" && "أدخل البريد الذي استخدمته لإنشاء الحساب. لا نكشف حالة الحساب."}
         </p>
 
         <form className="mt-7 grid gap-4" onSubmit={submit}>
@@ -103,7 +106,7 @@ export function AuthForm({ mode, token = "" }: { mode: AuthMode; token?: string 
             </label>
           </>}
 
-          {(mode === "register" || mode === "login" || mode === "forgot") && (
+          {(mode === "register" || mode === "login" || mode === "forgot" || mode === "resend") && (
             <label className="grid gap-2 text-sm font-semibold">
               البريد الإلكتروني
               <input name="email" type="email" required maxLength={320} autoComplete="email" dir="ltr" className="rounded-xl border border-[var(--border)] px-4 py-3 text-left" />
