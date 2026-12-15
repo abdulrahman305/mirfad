@@ -143,6 +143,13 @@ export default async function WorkspacePage({
               <span className="mt-4 inline-block font-semibold text-[var(--brand)]">فتح التواصل ←</span>
             </a>
           )}
+          {hasInstitutionPermission(context.role, "reports:read") && (
+            <a href={`/workspace/operations?institutionId=${encodeURIComponent(context.institutionId)}`} className="rounded-2xl border border-[var(--border)] bg-white p-6 transition hover:shadow-md">
+              <h2 className="text-xl font-bold">مساعد العمليات</h2>
+              <p className="mt-2 leading-7 text-[var(--muted)]">حلل الحضور والمهام المتبقية والنتائج المنشورة، مع إظهار مصدر كل نتيجة.</p>
+              <span className="mt-4 inline-block font-semibold text-[var(--brand)]">فتح المساعد ←</span>
+            </a>
+          )}
         </section>
       </div>
     </main>
