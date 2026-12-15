@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { assertInstitutionPermission, type InstitutionContext } from "./authorization";
 import { prisma } from "./prisma";
+import { assertClassAccess, getAccessibleClassIds } from "./class-scope";
 
 const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => {
   const date = new Date(`${value}T00:00:00.000Z`);
@@ -29,7 +30,9 @@ export async function getAttendanceReport(context: InstitutionContext, input: un
   if (from > to || to.getTime() - from.getTime() >= 90 * 24 * 60 * 60 * 1000) {
     throw new ReportValidationError("Choose a range of at most 90 days.");
   }
+  const accessibleClassIds = await getAccessibleClassIds(context);
   if (parsed.data.classGroupId) {
+    await assertClassAccess(context, parsed.data.classGroupId);
     const classGroup = await prisma.classGroup.findFirst({
       where: { id: parsed.data.classGroupId, institutionId: context.institutionId },
       select: { id: true }
@@ -41,7 +44,9 @@ export async function getAttendanceReport(context: InstitutionContext, input: un
     where: {
       institutionId: context.institutionId,
       date: { gte: from, lte: to },
-      ...(parsed.data.classGroupId ? { student: { classGroupId: parsed.data.classGroupId } } : {})
+      ...(parsed.data.classGroupId
+        ? { student: { classGroupId: parsed.data.classGroupId } }
+        : accessibleClassIds === null ? {} : { student: { classGroupId: { in: accessibleClassIds } } })
     },
     orderBy: [{ date: "asc" }, { student: { lastName: "asc" } }],
     take: 50_001,
@@ -96,12 +101,14 @@ export async function getAttendanceReport(context: InstitutionContext, input: un
 
 export async function getGradeReport(context: InstitutionContext) {
   assertInstitutionPermission(context, "reports:read");
+  const accessibleClassIds = await getAccessibleClassIds(context);
   const records = await prisma.gradeRecord.findMany({
     where: {
       approvedAt: { not: null },
       assessment: {
         institutionId: context.institutionId,
-        status: "PUBLISHED"
+        status: "PUBLISHED",
+        ...(accessibleClassIds === null ? {} : { classGroupId: { in: accessibleClassIds } })
       }
     },
     orderBy: [{ assessment: { subject: "asc" } }],
