@@ -11,7 +11,7 @@ export default function HomePage() {
   return (
     <main className="min-h-screen px-5 py-8 sm:px-8 lg:px-12">
       <div className="mx-auto max-w-7xl">
-        <header className="flex items-center justify-between border-b border-[var(--border)] pb-6">
+        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border)] pb-6">
           <a href="/" className="flex items-center gap-3" aria-label="مرفاد">
             <span className="grid h-11 w-11 place-items-center rounded-2xl bg-[var(--brand)] text-xl font-bold text-white">م</span>
             <span>
@@ -19,7 +19,10 @@ export default function HomePage() {
               <span className="block text-xs tracking-[0.18em] text-[var(--muted)]">MIRFAD</span>
             </span>
           </a>
-          <span className="rounded-full border border-[var(--border)] bg-white px-4 py-2 text-xs text-[var(--muted)]">نسخة التأسيس</span>
+          <nav className="flex items-center gap-3" aria-label="الحساب">
+            <a href="/login" className="rounded-xl px-4 py-2 text-sm font-semibold text-[var(--brand)]">تسجيل الدخول</a>
+            <a href="/register" className="rounded-xl bg-[var(--brand)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--brand-dark)]">إنشاء حساب</a>
+          </nav>
         </header>
 
         <section className="grid gap-12 py-16 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:py-24">
@@ -32,15 +35,15 @@ export default function HomePage() {
               <span className="block text-[var(--brand)]">ومساحة أكبر للتعليم.</span>
             </h1>
             <p className="mt-6 max-w-2xl text-lg leading-9 text-[var(--muted)]">
-              مِرفاد مشروع لبناء منصة موحدة تساعد المؤسسات التعليمية على إدارة أعمالها اليومية،
+              مِرفاد منصة تساعد المؤسسات التعليمية على إدارة أعمالها اليومية،
               وتبسيط المهام المتكررة، وتحويل العمليات المعقدة إلى خطوات واضحة.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <a href="#modules" className="rounded-xl bg-[var(--brand)] px-6 py-3 font-semibold text-white transition hover:bg-[var(--brand-dark)]">
-                استكشف المنصة
+              <a href="/register" className="rounded-xl bg-[var(--brand)] px-6 py-3 font-semibold text-white transition hover:bg-[var(--brand-dark)]">
+                ابدأ بحساب مؤسستك
               </a>
-              <a href="https://github.com/abdulrahman305/mirfad" className="rounded-xl border border-[var(--border)] bg-white px-6 py-3 font-semibold">
-                الشفرة المصدرية
+              <a href="#modules" className="rounded-xl border border-[var(--border)] bg-white px-6 py-3 font-semibold">
+                استكشف المنصة
               </a>
             </div>
           </div>
@@ -49,16 +52,16 @@ export default function HomePage() {
             <div className="flex items-center justify-between border-b border-[var(--border)] pb-5">
               <div>
                 <p className="text-sm text-[var(--muted)]">مساحة العمل</p>
-                <h2 className="mt-1 text-xl font-bold">نظرة تشغيلية</h2>
+                <h2 className="mt-1 text-xl font-bold">مؤشرات فعلية للمؤسسة</h2>
               </div>
               <span className="rounded-xl bg-[#e5f1ed] px-3 py-2 text-sm font-bold text-[var(--brand)]">M</span>
             </div>
             <div className="mt-5 grid grid-cols-2 gap-3">
               {[
-                ["إدارة موحدة", "بيانات مترابطة"],
-                ["مهام مبسطة", "خطوات أقل"],
-                ["رؤية أوضح", "تقارير عملية"],
-                ["مساعد ذكي", "ضمن الصلاحيات"]
+                ["إدارة موحدة", "ملفات الطلاب والفصول"],
+                ["حضور أسرع", "تسجيل جماعي للفصل"],
+                ["بيانات دقيقة", "صلاحيات وسجل تغييرات"],
+                ["هوية مستقلة", "بريد موثّق لكل حساب"]
               ].map(([title, detail]) => (
                 <div key={title} className="rounded-2xl bg-[var(--background)] p-4">
                   <p className="font-semibold">{title}</p>
@@ -67,7 +70,7 @@ export default function HomePage() {
               ))}
             </div>
             <p className="mt-5 rounded-xl border border-dashed border-[var(--border)] p-4 text-sm leading-7 text-[var(--muted)]">
-              هذه واجهة تعريفية أولية. لا تعرض بيانات تشغيل فعلية أو تدّعي تفعيل وظائف لم تُنفّذ بعد.
+              سجّل الدخول لعرض مؤشرات مؤسستك. لا تُعرض هنا بيانات طلاب أو أرقام تجريبية.
             </p>
           </div>
         </section>
