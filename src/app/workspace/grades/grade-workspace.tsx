@@ -130,7 +130,9 @@ export function GradeWorkspace({
     }
     const corrections = students.some((student) =>
       student.grade && student.originalScore !== null && student.grade.score !== student.originalScore
-    );
+    ) || (selected.status === "PUBLISHED" && students.some((student) =>
+      student.grade !== null && student.originalScore === null
+    ));
     const confirmCorrections = corrections
       ? window.confirm("سيتم تعديل درجات قائمة. يلزم اعتماد مخول وتأكيدك. هل تريد المتابعة؟")
       : false;
@@ -233,7 +235,7 @@ export function GradeWorkspace({
                 {students.map((student) => (
                   <div key={student.id} className="grid items-center gap-3 rounded-xl border border-[var(--border)] p-3 sm:grid-cols-[1fr_150px_110px]">
                     <div><p className="font-semibold">{student.firstName} {student.lastName}</p><p className="text-xs text-[var(--muted)]" dir="ltr">{student.studentNumber}</p></div>
-                    <input aria-label={`درجة ${student.firstName} ${student.lastName}`} type="number" min="0" max={selected?.maxScore} step="0.01" value={student.grade?.score ?? ""} disabled={!canEnter || (!!student.grade?.id && !canApprove)} onChange={(event) => setGrade(student.id, event.target.value)} className="rounded-lg border border-[var(--border)] px-3 py-2 disabled:bg-[var(--background)]" dir="ltr" />
+                    <input aria-label={`درجة ${student.firstName} ${student.lastName}`} type="number" min="0" max={selected?.maxScore} step="0.01" value={student.grade?.score ?? ""} disabled={!canEnter || (!!student.grade?.id && !canApprove) || (selected?.status === "PUBLISHED" && !canApprove)} onChange={(event) => setGrade(student.id, event.target.value)} className="rounded-lg border border-[var(--border)] px-3 py-2 disabled:bg-[var(--background)]" dir="ltr" />
                     <span className="text-xs text-[var(--muted)]">{student.grade?.approved ? "معتمدة" : student.grade ? "مسجلة" : "دون درجة"}</span>
                   </div>
                 ))}
