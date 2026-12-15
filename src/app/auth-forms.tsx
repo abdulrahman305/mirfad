@@ -6,12 +6,12 @@ type AuthMode = "login" | "register" | "verify" | "forgot" | "reset" | "resend";
 type InstitutionChoice = { id: string; name: string; slug: string; role: string };
 
 const endpoint: Record<AuthMode, string> = {
-  login: "/api/auth/login",
-  register: "/api/auth/register",
-  verify: "/api/auth/verify-email",
-  forgot: "/api/auth/forgot-password",
-  reset: "/api/auth/reset-password",
-  resend: "/api/auth/resend-verification"
+  login: "/api/v1/auth/login",
+  register: "/api/v1/auth/register",
+  verify: "/api/v1/auth/verify-email",
+  forgot: "/api/v1/auth/forgot-password",
+  reset: "/api/v1/auth/reset-password",
+  resend: "/api/v1/auth/resend-verification"
 };
 
 const labels: Record<AuthMode, { title: string; submit: string }> = {
