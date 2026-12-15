@@ -97,7 +97,7 @@ export function StudentActions({
 
   async function requestPreview() {
     if (!csv && !xlsxBase64) {
-      setError("اختر ملف CSV أولاً.");
+      setError("اختر ملف CSV أو Excel أولاً.");
       return;
     }
     setBusy(true);
@@ -180,7 +180,7 @@ export function StudentActions({
       <div className="rounded-2xl border border-[var(--border)] bg-white p-5">
         <h2 className="text-lg font-bold">استيراد الطلاب من CSV أو Excel</h2>
         <p className="mt-2 text-sm leading-6 text-[var(--muted)]">
-          الأعمدة المطلوبة: رقم الطالب، الاسم الأول، اسم العائلة. راجع المعاينة والتكرارات قبل التأكيد.
+          الأعمدة المطلوبة: رقم الطالب، الاسم الأول، اسم العائلة. يدعم CSV وملفات Excel ‏(.xlsx) ويقرأ الورقة الأولى فقط. راجع المعاينة والتكرارات قبل التأكيد.
         </p>
         <div className="mt-4 grid gap-3">
           <label className="grid gap-2 text-sm font-semibold">
