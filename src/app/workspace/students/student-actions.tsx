@@ -23,6 +23,7 @@ export function StudentActions({
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [csv, setCsv] = useState("");
+  const [xlsxBase64, setXlsxBase64] = useState("");
   const [fileName, setFileName] = useState("");
   const [classGroupId, setClassGroupId] = useState("");
   const [preview, setPreview] = useState<ImportPreview | null>(null);
@@ -61,26 +62,41 @@ export function StudentActions({
     setPreview(null);
     if (!file) {
       setCsv("");
+      setXlsxBase64("");
       setFileName("");
       return;
     }
     if (file.size > 2 * 1024 * 1024) {
       setCsv("");
+      setXlsxBase64("");
       setFileName("");
       if (fileInputRef.current) fileInputRef.current.value = "";
-      setError("يجب ألا يتجاوز حجم ملف CSV مقدار 2 ميغابايت.");
+      setError("يجب ألا يتجاوز حجم الملف مقدار 2 ميغابايت.");
       return;
     }
     try {
-      setCsv(await file.text());
+      if (file.name.toLocaleLowerCase("en-US").endsWith(".xlsx")) {
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        let binary = "";
+        for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+          binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+        }
+        setXlsxBase64(btoa(binary));
+        setCsv("");
+      } else {
+        setCsv(await file.text());
+        setXlsxBase64("");
+      }
       setFileName(file.name);
     } catch {
+      setCsv("");
+      setXlsxBase64("");
       setError("تعذر قراءة الملف.");
     }
   }
 
   async function requestPreview() {
-    if (!csv) {
+    if (!csv && !xlsxBase64) {
       setError("اختر ملف CSV أولاً.");
       return;
     }
@@ -93,7 +109,7 @@ export function StudentActions({
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ csv, classGroupId: classGroupId || undefined })
+          body: JSON.stringify({ ...(xlsxBase64 ? { xlsxBase64 } : { csv }), classGroupId: classGroupId || undefined })
         }
       );
       const result = await response.json().catch(() => ({}));
@@ -107,7 +123,7 @@ export function StudentActions({
   }
 
   async function confirmImport() {
-    if (!csv || !preview?.canImport) return;
+    if ((!csv && !xlsxBase64) || !preview?.canImport) return;
     setBusy(true);
     setError("");
     setMessage("");
@@ -117,7 +133,7 @@ export function StudentActions({
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ csv, classGroupId: classGroupId || undefined, confirm: true })
+          body: JSON.stringify({ ...(xlsxBase64 ? { xlsxBase64 } : { csv }), classGroupId: classGroupId || undefined, confirm: true })
         }
       );
       const result = await response.json().catch(() => ({}));
@@ -125,6 +141,7 @@ export function StudentActions({
       setMessage(`تم استيراد ${result.imported} طالباً.`);
       setPreview(null);
       setCsv("");
+      setXlsxBase64("");
       setFileName("");
       if (fileInputRef.current) fileInputRef.current.value = "";
       router.refresh();
@@ -161,14 +178,14 @@ export function StudentActions({
       </form>
 
       <div className="rounded-2xl border border-[var(--border)] bg-white p-5">
-        <h2 className="text-lg font-bold">استيراد الطلاب من CSV</h2>
+        <h2 className="text-lg font-bold">استيراد الطلاب من CSV أو Excel</h2>
         <p className="mt-2 text-sm leading-6 text-[var(--muted)]">
           الأعمدة المطلوبة: رقم الطالب، الاسم الأول، اسم العائلة. راجع المعاينة والتكرارات قبل التأكيد.
         </p>
         <div className="mt-4 grid gap-3">
           <label className="grid gap-2 text-sm font-semibold">
             ملف CSV
-            <input ref={fileInputRef} type="file" accept=".csv,text/csv" onChange={(event) => void readFile(event.currentTarget.files?.[0])} className="rounded-xl border border-[var(--border)] p-3 text-sm" />
+            <input ref={fileInputRef} type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={(event) => void readFile(event.currentTarget.files?.[0])} className="rounded-xl border border-[var(--border)] p-3 text-sm" />
           </label>
           {fileName && <p className="text-sm text-[var(--muted)]">{fileName}</p>}
           <label className="grid gap-2 text-sm font-semibold">
