@@ -4,6 +4,7 @@ import { getAuthenticatedInstitutionContext } from "@/lib/auth";
 import { hasInstitutionPermission } from "@/lib/authorization";
 import { listAssessments } from "@/lib/grades";
 import { prisma } from "@/lib/prisma";
+import { getAccessibleClassIds } from "@/lib/class-scope";
 import { GradeWorkspace } from "./grade-workspace";
 
 export const metadata: Metadata = {
@@ -26,10 +27,14 @@ export default async function GradesPage({
     return <main className="grid min-h-screen place-items-center p-6"><p role="alert" className="rounded-2xl border border-[var(--border)] bg-white p-6">لا تملك صلاحية عرض التقييمات.</p></main>;
   }
 
+  const accessibleClassIds = await getAccessibleClassIds(context);
   const [assessments, classes] = await Promise.all([
     listAssessments(context),
     prisma.classGroup.findMany({
-      where: { institutionId: context.institutionId },
+      where: {
+        institutionId: context.institutionId,
+        ...(accessibleClassIds === null ? {} : { id: { in: accessibleClassIds } })
+      },
       orderBy: [{ academicYear: "desc" }, { name: "asc" }],
       select: { id: true, name: true, academicYear: true }
     })
