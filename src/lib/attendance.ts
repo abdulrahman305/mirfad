@@ -34,7 +34,7 @@ export class AttendanceValidationError extends Error {
 
 export async function recordClassAttendance(
   context: InstitutionContext,
-  input: ClassAttendanceInput
+  input: unknown
 ) {
   assertInstitutionPermission(context, "attendance:record");
   const parsed = classAttendanceInputSchema.safeParse(input);
@@ -56,15 +56,10 @@ export async function recordClassAttendance(
     }
 
     const roster = await tx.student.findMany({
-      where: {
-        institutionId: context.institutionId,
-        classGroupId,
-        status: "ACTIVE"
-      },
+      where: { institutionId: context.institutionId, classGroupId, status: "ACTIVE" },
       select: { id: true }
     });
     const rosterIds = new Set(roster.map((student) => student.id));
-
     if (
       entries.length !== rosterIds.size ||
       entries.some((entry) => !rosterIds.has(entry.studentId))
@@ -89,10 +84,7 @@ export async function recordClassAttendance(
       const previousStatus = previousByStudent.get(entry.studentId);
       return previousStatus !== undefined && previousStatus !== entry.status;
     });
-
-    if (hasCorrections) {
-      assertInstitutionPermission(context, "attendance:correct");
-    }
+    if (hasCorrections) assertInstitutionPermission(context, "attendance:correct");
 
     let created = 0;
     let updated = 0;
@@ -121,10 +113,7 @@ export async function recordClassAttendance(
           status: entry.status,
           recordedById: context.userId
         },
-        update: {
-          status: entry.status,
-          recordedById: context.userId
-        }
+        update: { status: entry.status, recordedById: context.userId }
       });
 
       if (previousStatus === undefined) created += 1;
@@ -149,7 +138,13 @@ export async function recordClassAttendance(
       });
     }
 
-    return { date: dateKey, classGroupId, created, updated, unchanged: entries.length - created - updated };
+    return {
+      date: dateKey,
+      classGroupId,
+      created,
+      updated,
+      unchanged: entries.length - created - updated
+    };
   }, { isolationLevel: "Serializable" });
 }
 
