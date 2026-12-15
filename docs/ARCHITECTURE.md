@@ -16,8 +16,10 @@ Use a modular TypeScript application rather than premature microservices. Keep m
 - `src/lib/student-csv.ts` parses bounded CSV input with English or Arabic headers.
 - `src/lib/attendance.ts` implements full-roster attendance capture, permission-controlled corrections, audit events, and class attendance reads.
 - `src/lib/prisma.ts` owns the shared Prisma client instance.
+- `src/lib/auth.ts` issues and revokes hashed sessions, enforces verified accounts, and resolves institution membership for cookie or bearer credentials.
+- `src/app/api` exposes versioned identity, student, class, import, and attendance endpoints; see [API v1](API.md).
 
-These services accept an `InstitutionContext`; the caller must obtain it from the authenticated server session and must never build it from request body, query, or browser state. The repository does not yet implement that session layer or expose authenticated routes. The services are therefore not user-accessible features yet.
+These services accept an `InstitutionContext`; API handlers derive it from a verified cookie session or bearer token through `src/lib/auth.ts`. Request body, query parameters, and browser state never establish user identity or role. API v1 rewrites preserve a stable public prefix while the underlying App Router handlers remain unchanged. The native API uses the same session records and permission checks as the web client.
 
 ## Non-negotiable boundaries
 1. Browser input is untrusted.
