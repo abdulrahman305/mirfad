@@ -38,7 +38,7 @@ export function StudentActions({
     setMessage("");
     const values = Object.fromEntries(new FormData(form).entries());
     try {
-      const response = await fetch(`/api/institutions/${encodeURIComponent(institutionId)}/classes`, {
+      const response = await fetch(`/api/v1/institutions/${encodeURIComponent(institutionId)}/classes`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(values)
@@ -89,7 +89,7 @@ export function StudentActions({
     setMessage("");
     try {
       const response = await fetch(
-        `/api/institutions/${encodeURIComponent(institutionId)}/students/import/preview`,
+        `/api/v1/institutions/${encodeURIComponent(institutionId)}/students/import/preview`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -113,7 +113,7 @@ export function StudentActions({
     setMessage("");
     try {
       const response = await fetch(
-        `/api/institutions/${encodeURIComponent(institutionId)}/students/import`,
+        `/api/v1/institutions/${encodeURIComponent(institutionId)}/students/import`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
