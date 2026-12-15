@@ -4,6 +4,7 @@ import { getAuthenticatedInstitutionContext } from "@/lib/auth";
 import { hasInstitutionPermission } from "@/lib/authorization";
 import { getAttendanceReport, getGradeReport } from "@/lib/reports";
 import { prisma } from "@/lib/prisma";
+import { getAccessibleClassIds } from "@/lib/class-scope";
 
 export const metadata: Metadata = {
   title: "التقارير | مِرفاد",
@@ -34,11 +35,15 @@ export default async function ReportsPage({
   const from = query.from ?? defaultFrom;
   const to = query.to ?? defaultTo;
   const classGroupId = query.classGroupId || undefined;
+  const accessibleClassIds = await getAccessibleClassIds(context);
   const [attendance, grades, classes] = await Promise.all([
     getAttendanceReport(context, { from, to, classGroupId }),
     getGradeReport(context),
     prisma.classGroup.findMany({
-      where: { institutionId: context.institutionId },
+      where: {
+        institutionId: context.institutionId,
+        ...(accessibleClassIds === null ? {} : { id: { in: accessibleClassIds } })
+      },
       orderBy: [{ academicYear: "desc" }, { name: "asc" }],
       select: { id: true, name: true }
     })
