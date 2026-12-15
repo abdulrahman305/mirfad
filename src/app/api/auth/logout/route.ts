@@ -12,7 +12,10 @@ export async function POST(request: NextRequest) {
   }
 
   const cookieName = sessionCookieName();
-  const token = request.cookies.get(cookieName)?.value;
+  const bearerToken = /^Bearer ([A-Za-z0-9_-]{43})$/.exec(
+    request.headers.get("authorization") ?? ""
+  )?.[1];
+  const token = bearerToken ?? request.cookies.get(cookieName)?.value;
   if (token) await revokeSession(token);
 
   const response = NextResponse.json({ message: "Signed out." });
