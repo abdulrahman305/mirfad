@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   assertInstitutionPermission,
+  hasInstitutionPermission,
   type InstitutionContext
 } from "./authorization";
 import { prisma } from "./prisma";
@@ -366,61 +367,64 @@ export async function bulkUpdateStudents(context: InstitutionContext, input: unk
 
 export async function getStudentProfile(context: InstitutionContext, studentId: string) {
   assertInstitutionPermission(context, "students:read");
-  const [student, history] = await Promise.all([
-    prisma.student.findFirst({
-      where: { id: studentId, institutionId: context.institutionId },
-      select: {
-        id: true,
-        studentNumber: true,
-        firstName: true,
-        lastName: true,
-        status: true,
-        createdAt: true,
-        updatedAt: true,
-        classGroup: { select: { id: true, name: true, academicYear: true } },
-        attendance: {
-          where: { institutionId: context.institutionId },
-          orderBy: { date: "desc" },
-          take: 30,
-          select: { date: true, status: true }
-        },
-        ...(context.role === "OWNER" || context.role === "ADMIN" ||
-            context.role === "SCHOOL_LEADER" || context.role === "TEACHER"
-          ? {
-              gradeRecords: {
-                where: { approvedAt: { not: null }, assessment: { institutionId: context.institutionId, status: "PUBLISHED" } },
-                orderBy: { createdAt: "desc" as const },
-                take: 20,
-                select: {
-                  score: true,
-                  assessment: { select: { title: true, subject: true, maxScore: true, publishedAt: true } }
-                }
-              }
-            }
-          : {})
+  const student = await prisma.student.findFirst({
+    where: { id: studentId, institutionId: context.institutionId },
+    select: {
+      id: true,
+      studentNumber: true,
+      firstName: true,
+      lastName: true,
+      status: true,
+      createdAt: true,
+      updatedAt: true,
+      classGroup: { select: { id: true, name: true, academicYear: true } },
+      attendance: {
+        where: { institutionId: context.institutionId },
+        orderBy: { date: "desc" },
+        take: 30,
+        select: { date: true, status: true }
       }
-    }),
+    }
+  });
+  if (!student) throw new StudentWorkflowValidationError("Student not found in this institution.");
+
+  const [history, gradeRecords] = await Promise.all([
     prisma.auditEvent.findMany({
       where: { institutionId: context.institutionId, entityType: "Student", entityId: studentId },
       orderBy: { createdAt: "desc" },
       take: 25,
       select: { action: true, createdAt: true }
-    })
+    }),
+    hasInstitutionPermission(context.role, "grades:read")
+      ? prisma.gradeRecord.findMany({
+          where: {
+            studentId,
+            approvedAt: { not: null },
+            assessment: { institutionId: context.institutionId, status: "PUBLISHED" }
+          },
+          orderBy: { createdAt: "desc" },
+          take: 20,
+          select: {
+            score: true,
+            assessment: { select: { title: true, subject: true, maxScore: true, publishedAt: true } }
+          }
+        })
+      : Promise.resolve(null)
   ]);
-  if (!student) throw new StudentWorkflowValidationError("Student not found in this institution.");
+
   return {
     ...student,
     attendance: student.attendance.map((record) => ({
       ...record,
       date: record.date.toISOString().slice(0, 10)
     })),
-    ...( "gradeRecords" in student
-      ? { gradeRecords: student.gradeRecords.map((record) => ({
-          ...record,
-          score: Number(record.score),
-          assessment: { ...record.assessment, maxScore: Number(record.assessment.maxScore) }
-        })) }
-      : {}),
+    ...(gradeRecords ? {
+      gradeRecords: gradeRecords.map((record) => ({
+        ...record,
+        score: Number(record.score),
+        assessment: { ...record.assessment, maxScore: Number(record.assessment.maxScore) }
+      }))
+    } : {}),
     history
   };
 }
