@@ -48,7 +48,7 @@ The migrations create the foundation tables and the initial student/class/attend
 
 ## Current implementation boundary
 
-The current repository includes MIRFAD email/password identity with mandatory email verification, persistent revocable sessions, an Arabic web sign-in flow, a tenant-scoped operations dashboard, student and class APIs, CSV import preview and confirmation, and class attendance recording with permission-gated corrections and audit events. Browser sessions use HttpOnly cookies. The stable `/api/v1` contract also supports native bearer sessions for future iOS and Android clients; see [docs/API.md](docs/API.md). Student imports currently support CSV only; XLSX import is not implemented. Timetables, exams and grades, communications, exports, and AI workflows remain future work.
+The current repository includes MIRFAD email/password identity with mandatory email verification, persistent revocable sessions, an Arabic web sign-in flow, a tenant-scoped operations dashboard, student registration, tenant-scoped profiles and history, confirmed bulk updates, CSV and bounded first-sheet XLSX import previews, class attendance with permission-gated corrections and audit events, assessment and grade entry/approval, conflict-aware timetable planning, reports and CSV exports, internal notifications, and a read-only local operations assistant. Browser sessions use HttpOnly cookies. The stable `/api/v1` contract also supports native bearer sessions for future iOS and Android clients; see [docs/API.md](docs/API.md). External email/SMS/WhatsApp messaging, PDF/XLSX report exports, parent-linked accounts, push delivery, and a generative AI provider are not implemented. The operations assistant currently uses deterministic local rules.
 
 ## Security baseline
 
@@ -62,7 +62,7 @@ The current repository includes MIRFAD email/password identity with mandatory em
 
 ## Project status
 
-**Early operational foundation — not production ready.** Email delivery requires SMTP configuration; the database migrations must be applied to a reviewed environment. Automated checks exist but were not run in the remote authoring environment. See [docs/API.md](docs/API.md) for the current mobile API contract.
+**Early operational foundation — not production ready.** Email delivery requires SMTP configuration; the additive database migrations must be applied to a reviewed environment. Checks were added, including timetable and XLSX parser tests, but GitHub reported no Actions runs and the remote authoring environment could not run them. See [docs/API.md](docs/API.md) for the current mobile API contract.
 
 ## Contributions
 
