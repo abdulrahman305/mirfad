@@ -172,3 +172,45 @@ model AuditEvent {
   @@index([institutionId, createdAt])
   @@index([actorUserId, createdAt])
 }
+
+enum AssessmentStatus {
+  DRAFT
+  PUBLISHED
+}
+
+model Assessment {
+  id            String           @id @default(cuid())
+  institutionId String
+  classGroupId  String
+  title         String
+  subject       String
+  maxScore      Decimal          @db.Decimal(8, 2)
+  status        AssessmentStatus @default(DRAFT)
+  createdById   String
+  publishedAt   DateTime?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  institution   Institution      @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  classGroup    ClassGroup       @relation(fields: [classGroupId], references: [id], onDelete: Restrict)
+  grades        GradeRecord[]
+
+  @@index([institutionId, classGroupId, status])
+  @@index([institutionId, createdAt])
+}
+
+model GradeRecord {
+  id           String     @id @default(cuid())
+  assessmentId String
+  studentId    String
+  score        Decimal    @db.Decimal(8, 2)
+  enteredById  String
+  approvedById String?
+  approvedAt   DateTime?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  assessment   Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  student      Student    @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([assessmentId, studentId])
+  @@index([studentId, createdAt])
+}
