@@ -35,6 +35,18 @@ export interface OperationsProvider {
   run(context: InstitutionContext, input: unknown): Promise<OperationsResponse>;
 }
 
+/** Keep administrative task counts inside the current user's class scope. */
+export function buildDraftAssessmentScope(
+  institutionId: string,
+  accessibleClassIds: string[] | null
+) {
+  return {
+    institutionId,
+    status: "DRAFT" as const,
+    ...(accessibleClassIds === null ? {} : { classGroupId: { in: accessibleClassIds } })
+  };
+}
+
 export class OperationsAgentError extends Error {
   constructor(message: string) {
     super(message);
@@ -128,7 +140,7 @@ export class LocalOperationsProvider implements OperationsProvider {
         }));
         const missing = attendanceTasks.filter((item) => item.active > item.recorded);
         const draftAssessments = await prisma.assessment.count({
-          where: { institutionId: context.institutionId, status: "DRAFT" }
+          where: buildDraftAssessmentScope(context.institutionId, accessibleClassIds)
         });
         const findings: OperationsFinding[] = missing.map(({ classGroup, active, recorded }) => ({
           title: `Attendance incomplete: ${classGroup.name}`,
