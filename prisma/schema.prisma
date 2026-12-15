@@ -29,6 +29,11 @@ enum AttendanceStatus {
   EXCUSED
 }
 
+enum AccountTokenPurpose {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+}
+
 model Institution {
   id          String       @id @default(cuid())
   name        String
@@ -50,6 +55,44 @@ model User {
   createdAt       DateTime     @default(now())
   updatedAt       DateTime     @updatedAt
   memberships     Membership[]
+  sessions        UserSession[]
+  accountTokens   AccountToken[]
+}
+
+model UserSession {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@index([expiresAt])
+}
+
+model AccountToken {
+  id        String             @id @default(cuid())
+  userId    String
+  tokenHash String             @unique
+  purpose   AccountTokenPurpose
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime           @default(now())
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose, createdAt])
+  @@index([expiresAt])
+}
+
+model AuthRateLimit {
+  key             String   @id
+  windowStartedAt DateTime
+  attempts        Int
+  updatedAt       DateTime @updatedAt
+
+  @@index([windowStartedAt])
 }
 
 model Membership {
