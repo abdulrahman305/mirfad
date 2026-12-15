@@ -84,6 +84,7 @@ export default async function WorkspacePage({
             </span>
           </a>
           <div className="flex items-center gap-3">
+            <a href={`/workspace/notifications?institutionId=${encodeURIComponent(context.institutionId)}`} className="rounded-xl border border-[var(--border)] bg-white px-3 py-2 text-sm font-semibold">إشعاراتي</a>
             <div className="text-left">
               <p className="text-sm font-semibold">{user.name ?? user.email}</p>
               <p className="text-xs text-[var(--muted)]">{roleLabels[context.role]}</p>
@@ -133,6 +134,13 @@ export default async function WorkspacePage({
               <h2 className="text-xl font-bold">التقارير التشغيلية</h2>
               <p className="mt-2 leading-7 text-[var(--muted)]">راجع الغياب المتكرر ومتوسطات النتائج المنشورة ونزّل تقارير CSV المصرح بها.</p>
               <span className="mt-4 inline-block font-semibold text-[var(--brand)]">فتح التقارير ←</span>
+            </a>
+          )}
+          {hasInstitutionPermission(context.role, "communications:draft") && (
+            <a href={`/workspace/communications?institutionId=${encodeURIComponent(context.institutionId)}`} className="rounded-2xl border border-[var(--border)] bg-white p-6 transition hover:shadow-md">
+              <h2 className="text-xl font-bold">التواصل الداخلي</h2>
+              <p className="mt-2 leading-7 text-[var(--muted)]">صغ إشعارات داخلية واطلب تأكيد مخول قبل ظهورها في صندوق المستخدم.</p>
+              <span className="mt-4 inline-block font-semibold text-[var(--brand)]">فتح التواصل ←</span>
             </a>
           )}
         </section>
