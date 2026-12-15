@@ -43,7 +43,7 @@ export function AttendanceRecorder({
     setError("");
     try {
       const url = new URL(
-        `/api/institutions/${encodeURIComponent(institutionId)}/classes/${encodeURIComponent(classGroupId)}/attendance`,
+        `/api/v1/institutions/${encodeURIComponent(institutionId)}/classes/${encodeURIComponent(classGroupId)}/attendance`,
         window.location.origin
       );
       url.searchParams.set("date", date);
@@ -98,7 +98,7 @@ export function AttendanceRecorder({
     setMessage("");
     try {
       const response = await fetch(
-        `/api/institutions/${encodeURIComponent(institutionId)}/classes/${encodeURIComponent(classGroupId)}/attendance`,
+        `/api/v1/institutions/${encodeURIComponent(institutionId)}/classes/${encodeURIComponent(classGroupId)}/attendance`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
