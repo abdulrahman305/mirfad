@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 const areas = [
   { number: "01", title: "إدارة الطلاب", detail: "القبول والملفات والاستيراد الجماعي" },
   { number: "02", title: "الجداول الدراسية", detail: "إنشاء الجداول واكتشاف التعارضات" },
@@ -12,16 +14,16 @@ export default function HomePage() {
     <main className="min-h-screen px-5 py-8 sm:px-8 lg:px-12">
       <div className="mx-auto max-w-7xl">
         <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border)] pb-6">
-          <a href="/" className="flex items-center gap-3" aria-label="مرفاد">
+          <Link href="/" className="flex items-center gap-3" aria-label="مرفاد">
             <span className="grid h-11 w-11 place-items-center rounded-2xl bg-[var(--brand)] text-xl font-bold text-white">م</span>
             <span>
               <span className="block text-xl font-bold">مِرفاد</span>
               <span className="block text-xs tracking-[0.18em] text-[var(--muted)]">MIRFAD</span>
             </span>
-          </a>
+          </Link>
           <nav className="flex items-center gap-3" aria-label="الحساب">
-            <a href="/login" className="rounded-xl px-4 py-2 text-sm font-semibold text-[var(--brand)]">تسجيل الدخول</a>
-            <a href="/register" className="rounded-xl bg-[var(--brand)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--brand-dark)]">إنشاء حساب</a>
+            <Link href="/login" className="rounded-xl px-4 py-2 text-sm font-semibold text-[var(--brand)]">تسجيل الدخول</Link>
+            <Link href="/register" className="rounded-xl bg-[var(--brand)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--brand-dark)]">إنشاء حساب</Link>
           </nav>
         </header>
 
@@ -39,9 +41,9 @@ export default function HomePage() {
               وتبسيط المهام المتكررة، وتحويل العمليات المعقدة إلى خطوات واضحة.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <a href="/register" className="rounded-xl bg-[var(--brand)] px-6 py-3 font-semibold text-white transition hover:bg-[var(--brand-dark)]">
+              <Link href="/register" className="rounded-xl bg-[var(--brand)] px-6 py-3 font-semibold text-white transition hover:bg-[var(--brand-dark)]">
                 ابدأ بحساب مؤسستك
-              </a>
+              </Link>
               <a href="#modules" className="rounded-xl border border-[var(--border)] bg-white px-6 py-3 font-semibold">
                 استكشف المنصة
               </a>

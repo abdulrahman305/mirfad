@@ -35,6 +35,8 @@ MIRFAD is an extensible operating platform for schools and educational instituti
 
 The architecture is a TypeScript monolith with modular server-side services. It does not depend on a single hosting provider.
 
+For the self-hosted Plesk setup and automatic GitHub publishing, see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
 ## Getting started
 
 Requirements: Node.js 22+ and a local PostgreSQL database.
@@ -62,7 +64,7 @@ The current repository includes MIRFAD email/password identity with mandatory em
 
 ## Project status
 
-**Early operational foundation — not production ready.** Email delivery requires SMTP configuration; the additive database migrations must be applied to a reviewed environment. Checks were added, including timetable and XLSX parser tests, but GitHub reported no Actions runs and the remote authoring environment could not run them. See [docs/API.md](docs/API.md) for the current mobile API contract.
+**Early operational foundation — not production ready.** Email delivery requires SMTP configuration, and the additive database migrations must be applied to a reviewed PostgreSQL environment. The GitHub Actions workflow runs type checks, tests, lint, and a production build for pushes and pull requests; the current change is awaiting its first Linux CI result. See [docs/API.md](docs/API.md) for the current mobile API contract.
 
 ## Contributions
 

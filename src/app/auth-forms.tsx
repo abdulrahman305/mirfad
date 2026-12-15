@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
 
 type AuthMode = "login" | "register" | "verify" | "forgot" | "reset" | "resend";
 type InstitutionChoice = { id: string; name: string; slug: string; role: string };
@@ -76,13 +77,13 @@ export function AuthForm({ mode, token = "" }: { mode: AuthMode; token?: string 
   return (
     <main className="grid min-h-screen place-items-center px-4 py-10">
       <section className="w-full max-w-lg rounded-3xl border border-[var(--border)] bg-white p-6 shadow-sm sm:p-9">
-        <a href="/" className="mb-8 inline-flex items-center gap-3" aria-label="العودة إلى مِرفاد">
+        <Link href="/" className="mb-8 inline-flex items-center gap-3" aria-label="العودة إلى مِرفاد">
           <span className="grid h-11 w-11 place-items-center rounded-2xl bg-[var(--brand)] text-xl font-bold text-white">م</span>
           <span>
             <span className="block text-xl font-bold">مِرفاد</span>
             <span className="block text-xs tracking-[0.18em] text-[var(--muted)]">MIRFAD</span>
           </span>
-        </a>
+        </Link>
 
         <h1 className="text-2xl font-bold">{labels[mode].title}</h1>
         <p className="mt-2 leading-7 text-[var(--muted)]">
