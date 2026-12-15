@@ -3,7 +3,7 @@
 **The Intelligent Operating Platform for Educational Institutions**  
 منصة التشغيل الذكي للمؤسسات التعليمية.
 
-MIRFAD is an open, extensible project for building a modern operating platform for schools and educational institutions. It is designed to make complex day-to-day workflows simpler, faster, and more reliable.
+MIRFAD is an extensible operating platform for schools and educational institutions. The project is being built in incremental, reviewable stages.
 
 ## Product principles
 
@@ -12,11 +12,10 @@ MIRFAD is an open, extensible project for building a modern operating platform f
 - Institution-level data isolation and role-based authorization.
 - Every person has an independent MIRFAD identity tied to a verified email address.
 - Email verification is mandatory for every new account. Microsoft integration is optional and must never replace or be required for the platform identity.
-- Sensitive operations require explicit authorization, confirmation, and an audit trail.
+- Sensitive changes require authorization, confirmation where appropriate, and an audit trail.
 - Never show fabricated operational data or claim an integration is active before it is implemented and verified.
-- Keep the platform adaptable to institutions of different sizes, structures, and operating models.
 
-## Planned product areas
+## Product areas
 
 1. Student enrollment, profiles, imports, validation, and class assignment.
 2. Timetables, constraint-aware generation, and conflict resolution.
@@ -28,25 +27,34 @@ MIRFAD is an open, extensible project for building a modern operating platform f
 
 ## Architecture
 
-The initial implementation uses a TypeScript monolith with clear module boundaries:
-
 - **Web application:** Next.js App Router, React, TypeScript, Tailwind CSS.
 - **Data layer:** PostgreSQL and Prisma ORM.
-- **Validation:** Zod at trust boundaries.
-- **Testing:** Vitest for unit/integration tests and Playwright for browser workflows.
-- **Deployment target:** Linux servers, including AlmaLinux 9, behind an HTTPS reverse proxy.
+- **Validation:** Zod at service boundaries.
+- **Testing:** Vitest unit tests; Playwright workflows are planned.
+- **Deployment target:** Linux servers behind an HTTPS reverse proxy.
 
-The architecture is designed to be portable and not dependent on a single hosting provider.
+The architecture is a TypeScript monolith with modular server-side services. It does not depend on a single hosting provider.
 
 ## Getting started
 
-The application scaffold is being built incrementally. Setup commands and required environment variables will be documented once the corresponding runtime configuration is committed.
+Requirements: Node.js 22+ and a local PostgreSQL database.
+
+1. Copy `.env.example` to `.env` and set `DATABASE_URL`.
+2. Install packages with `npm install`.
+3. Apply the Prisma migrations with `npx prisma migrate dev`.
+4. Start the application with `npm run dev`.
+
+The migrations create the foundation tables and the initial student/class/attendance tables. If a database already contains MIRFAD data but has no Prisma migration history, do not apply the initial migration directly. Review and baseline that database first so existing tables and user data are preserved.
+
+## Current implementation boundary
+
+The current repository includes role-permission primitives, class and student server services, CSV parsing and import preview, and transactional attendance services. These are not connected to authenticated API routes or a user interface. There is no authentication/session or email-delivery implementation yet, so these services must only be called from trusted server code and the project is not ready for production use. CSV import is supported by the parser; XLSX import is not implemented.
 
 ## Security baseline
 
 - Do not commit secrets, credentials, private keys, or real personal data.
-- Keep `.env*` files out of Git except for safe `.env.example` templates.
-- Enforce tenant scope in the server-side data access layer; never rely on client filters.
+- Keep local environment files out of Git except safe `.env.example` templates.
+- Derive institution scope from a verified server session, not request fields or browser state.
 - Deny access by default and check permissions on every protected server operation.
 - Record sensitive changes in an append-only audit history.
 - Keep external identity integrations optional.
@@ -54,11 +62,11 @@ The application scaffold is being built incrementally. Setup commands and requir
 
 ## Project status
 
-**Foundation stage — not production ready.** Features will be marked complete only after implementation and tests.
+**Foundation stage — not production ready.** Features are complete only after implementation, automated checks, and verification of authenticated user workflows.
 
 ## Contributions
 
-Contributions, reviews, issue reports, and ideas are welcome. Please do not submit secrets, personal data, or production database exports in issues or pull requests.
+Contributions, reviews, issue reports, and ideas are welcome. Do not submit secrets, personal data, or production database exports in issues or pull requests.
 
 ## License
 
