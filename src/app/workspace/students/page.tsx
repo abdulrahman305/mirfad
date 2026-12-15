@@ -14,7 +14,12 @@ export const metadata: Metadata = {
 export default async function StudentsPage({
   searchParams
 }: {
-  searchParams: Promise<{ institutionId?: string; q?: string; classGroupId?: string }>;
+  searchParams: Promise<{
+    institutionId?: string;
+    q?: string;
+    classGroupId?: string;
+    cursor?: string;
+  }>;
 }) {
   const params = await searchParams;
   if (!params.institutionId) redirect("/login");
@@ -38,7 +43,8 @@ export default async function StudentsPage({
     searchStudents(context, {
       query: params.q,
       classGroupId: params.classGroupId,
-      limit: 50
+      limit: 50,
+      cursor: params.cursor
     })
   ]);
   const canManage = hasInstitutionPermission(context.role, "students:manage");
