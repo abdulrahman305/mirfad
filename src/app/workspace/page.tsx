@@ -105,7 +105,7 @@ export default async function WorkspacePage({
           <Metric title="غياب وتأخر اليوم" value={absentCount + lateCount} detail={`${absentCount} غياب • ${lateCount} تأخر`} />
         </section>
 
-        <section className="mt-8 grid gap-4 lg:grid-cols-2">
+        <section className="mt-8 grid gap-4 lg:grid-cols-3">
           <a href={`/workspace/students?institutionId=${encodeURIComponent(context.institutionId)}`} className="rounded-2xl border border-[var(--border)] bg-white p-6 transition hover:shadow-md">
             <h2 className="text-xl font-bold">إدارة الطلاب</h2>
             <p className="mt-2 leading-7 text-[var(--muted)]">ابحث في الملفات أو أنشئ فصلاً واستورد قائمة طلاب بعد مراجعة البيانات والتكرارات.</p>
@@ -115,6 +115,11 @@ export default async function WorkspacePage({
             <h2 className="text-xl font-bold">تسجيل الحضور</h2>
             <p className="mt-2 leading-7 text-[var(--muted)]">اعرض قائمة الفصل وسجل حالة كل طالب. تتطلب تصحيحات السجل صلاحية مستقلة.</p>
             <span className="mt-4 inline-block font-semibold text-[var(--brand)]">فتح سجل الحضور ←</span>
+          </a>
+          <a href={`/workspace/grades?institutionId=${encodeURIComponent(context.institutionId)}`} className="rounded-2xl border border-[var(--border)] bg-white p-6 transition hover:shadow-md">
+            <h2 className="text-xl font-bold">التقييمات والدرجات</h2>
+            <p className="mt-2 leading-7 text-[var(--muted)]">أدخل درجات الفصل، راجعها، ثم اعتمد النتائج قبل نشرها.</p>
+            <span className="mt-4 inline-block font-semibold text-[var(--brand)]">فتح التقييمات ←</span>
           </a>
         </section>
       </div>
