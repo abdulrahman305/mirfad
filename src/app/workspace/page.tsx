@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { getAuthenticatedInstitutionContext } from "@/lib/auth";
 import { hasInstitutionPermission } from "@/lib/authorization";
 import { prisma } from "@/lib/prisma";
+import { getAccessibleClassIds } from "@/lib/class-scope";
 import { LogoutButton } from "../logout-button";
 
 export const metadata: Metadata = {
@@ -38,6 +39,9 @@ export default async function WorkspacePage({
     return <main className="grid min-h-screen place-items-center p-6"><p role="alert" className="rounded-2xl border border-[var(--border)] bg-white p-6">لا تملك صلاحية عرض مؤشرات المؤسسة.</p></main>;
   }
 
+  const accessibleClassIds = await getAccessibleClassIds(context);
+  const classScope = accessibleClassIds === null ? {} : { classGroupId: { in: accessibleClassIds } };
+
   const today = new Date();
   today.setUTCHours(0, 0, 0, 0);
   const [institution, user, activeStudents, classCount, markedCount, absentCount, lateCount] =
@@ -51,19 +55,22 @@ export default async function WorkspacePage({
         select: { name: true, email: true }
       }),
       prisma.student.count({
-        where: { institutionId: context.institutionId, status: "ACTIVE" }
+        where: { institutionId: context.institutionId, status: "ACTIVE", ...classScope }
       }),
       prisma.classGroup.count({
-        where: { institutionId: context.institutionId }
+        where: {
+          institutionId: context.institutionId,
+          ...(accessibleClassIds === null ? {} : { id: { in: accessibleClassIds } })
+        }
       }),
       prisma.attendanceRecord.count({
-        where: { institutionId: context.institutionId, date: today }
+        where: { institutionId: context.institutionId, date: today, ...(accessibleClassIds === null ? {} : { student: { classGroupId: { in: accessibleClassIds } } }) }
       }),
       prisma.attendanceRecord.count({
-        where: { institutionId: context.institutionId, date: today, status: "ABSENT" }
+        where: { institutionId: context.institutionId, date: today, status: "ABSENT", ...(accessibleClassIds === null ? {} : { student: { classGroupId: { in: accessibleClassIds } } }) }
       }),
       prisma.attendanceRecord.count({
-        where: { institutionId: context.institutionId, date: today, status: "LATE" }
+        where: { institutionId: context.institutionId, date: today, status: "LATE", ...(accessibleClassIds === null ? {} : { student: { classGroupId: { in: accessibleClassIds } } }) }
       })
     ]);
 
