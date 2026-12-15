@@ -4,6 +4,8 @@ import {
   AuthRateLimitError
 } from "./auth";
 
+export { readJson } from "./request-json";
+
 export function hasSameOrigin(request: Request): boolean {
   const authorization = request.headers.get("authorization") ?? "";
   if (/^Bearer [A-Za-z0-9_-]{43}$/.test(authorization)) return true;
@@ -17,14 +19,6 @@ export function hasSameOrigin(request: Request): boolean {
     return new URL(origin).host.toLowerCase() === host.toLowerCase();
   } catch {
     return false;
-  }
-}
-
-export async function readJson(request: Request): Promise<unknown> {
-  try {
-    return await request.json();
-  } catch {
-    return null;
   }
 }
 

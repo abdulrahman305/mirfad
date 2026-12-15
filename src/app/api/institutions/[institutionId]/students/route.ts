@@ -39,7 +39,7 @@ export async function POST(
   const context = await getAuthenticatedInstitutionContext(institutionId);
   if (!context) return NextResponse.json({ error: "Sign in with access to this institution." }, { status: 401 });
   try {
-    const student = await createStudent(context, await request.json());
+    const student = await createStudent(context, await readJson(request));
     return NextResponse.json({ student }, { status: 201 });
   } catch (error) {
     return serviceErrorResponse(error);
