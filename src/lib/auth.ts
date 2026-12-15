@@ -1,7 +1,7 @@
 import "server-only";
 
 import { createHmac } from "node:crypto";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { prisma } from "./prisma";
 import type { InstitutionContext } from "./authorization";
 import {
@@ -119,8 +119,13 @@ export async function getAuthenticatedInstitutionContext(
   institutionId: string
 ): Promise<InstitutionContext | null> {
   if (!institutionId) return null;
+
+  const requestHeaders = await headers();
+  const authorization = requestHeaders.get("authorization") ?? "";
+  const bearerToken = /^Bearer ([A-Za-z0-9_-]{43})$/.exec(authorization)?.[1];
   const cookieStore = await cookies();
-  const token = cookieStore.get(sessionCookieName())?.value;
+  const cookieToken = cookieStore.get(sessionCookieName())?.value;
+  const token = bearerToken ?? cookieToken;
   if (!token) return null;
 
   const session = await prisma.userSession.findUnique({
