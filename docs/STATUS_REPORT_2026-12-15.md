@@ -56,7 +56,7 @@ Files changed by PR #5:
 - `src/lib/request-json.ts` (new)
 - `src/lib/request-json.test.ts` (new)
 
-The change does not alter identity, permissions, tenant scope, database schema, or stored data. PR #5, “Return validation errors for malformed student JSON,” was merged into `main` at 2026-12-15 13:45:54 UTC. Its merge commit is the current main commit listed above. The GitHub API reports that merge commit as verified. No PR #5 CI run or commit status was reported.
+The change does not alter identity, permissions, tenant scope, database schema, or stored data. PR #5, “Return validation errors for malformed student JSON,” was merged into `main` at 2026-12-15 13:45:54 UTC. Its merge commit is the current main commit listed above. The GitHub API reports that merge commit as verified. No PR #5 CI run or commit status was reported. CodeRabbit's review did not complete because the PR was already closed; its lint dependency installation also timed out before linting started.
 
 ## 4. Verification status
 
@@ -69,7 +69,7 @@ The change does not alter identity, permissions, tenant scope, database schema, 
 | Prisma schema validation / client generation | Not run |
 | TypeScript check | Not run |
 | Unit tests | Added for request JSON parsing; not executed |
-| Lint | Not run |
+| Lint | No repository CI lint run. CodeRabbit reported dependency installation timed out before linting started. |
 | Production build | Not run |
 | GitHub Actions for PR #5 / merge commit | No runs reported |
 | Commit status for the latest main commit | No statuses reported |
