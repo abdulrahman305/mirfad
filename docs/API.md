@@ -4,7 +4,7 @@ The stable API base is `https://mirfad.me/api/v1`. Version 1 currently covers pl
 
 ## Authentication
 
-Native clients call `POST /auth/login` with:
+For public account requests from a native app, send `X-MIRFAD-Client: native`. This marker is only accepted when the request has no `Origin` header; browser requests with an Origin still have to match the application host. Native clients call `POST /auth/login` with:
 
 ```json
 {
@@ -41,7 +41,12 @@ All paths below are relative to `/api/v1`.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| POST | `/auth/login` | Sign in; native clients set `client: "native"`. |
+| POST | `/auth/register` | Create a MIRFAD identity and institution, then send email verification. Requires configured SMTP. |
+| POST | `/auth/verify-email` | Consume a one-use verification token. |
+| POST | `/auth/resend-verification` | Resend email verification with a generic response. |
+| POST | `/auth/forgot-password` | Request password recovery with a generic response. |
+| POST | `/auth/reset-password` | Consume a one-use reset token and revoke existing sessions. |
+| POST | `/auth/login` | Sign in; native clients set `client: "native"` and receive a bearer token. |
 | POST | `/auth/logout` | Revoke current cookie or bearer session. |
 | GET | `/institutions/{institutionId}/students` | Search students. Supports `q`, `classGroupId`, `status`, `limit`, and `cursor`. |
 | GET | `/institutions/{institutionId}/classes` | List classes. |
@@ -57,4 +62,4 @@ Responses use standard HTTP status codes: `401` for missing/invalid session, `40
 
 ## Client compatibility
 
-The API is independent of React and browser cookie behavior when bearer authentication is used. Keep the API base configurable in native app builds, decode JSON defensively, and treat enum additions and optional response fields as forward-compatible. The current server does not provide refresh tokens, push notifications, offline synchronization, or a mobile application.
+The API is independent of React and browser cookie behavior when bearer authentication is used. Keep the API base configurable in native app builds, decode JSON defensively, and treat enum additions and optional response fields as forward-compatible. Account registration, email verification, password recovery, and login can all be called from a native client using the documented JSON bodies and native client header. Email links currently open the MIRFAD web routes; a future app can either complete the token POST in-app or use platform universal/app links. The server does not provide refresh tokens, push notifications, offline synchronization, or a mobile application.
