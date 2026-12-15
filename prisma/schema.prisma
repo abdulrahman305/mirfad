@@ -17,6 +17,18 @@ enum MembershipRole {
   STUDENT
 }
 
+enum StudentStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+  EXCUSED
+}
+
 model Institution {
   id          String       @id @default(cuid())
   name        String
@@ -24,6 +36,9 @@ model Institution {
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
   memberships Membership[]
+  classes     ClassGroup[]
+  students    Student[]
+  attendance  AttendanceRecord[]
 }
 
 model User {
@@ -48,6 +63,57 @@ model Membership {
 
   @@unique([userId, institutionId])
   @@index([institutionId, role])
+}
+
+model ClassGroup {
+  id            String       @id @default(cuid())
+  institutionId String
+  name          String
+  gradeLevel    String?
+  academicYear  String
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  institution   Institution  @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  students      Student[]
+
+  @@unique([institutionId, name, academicYear])
+  @@index([institutionId, academicYear])
+}
+
+model Student {
+  id            String         @id @default(cuid())
+  institutionId String
+  classGroupId  String?
+  studentNumber String
+  firstName     String
+  lastName      String
+  status        StudentStatus  @default(ACTIVE)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  institution   Institution    @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  classGroup    ClassGroup?    @relation(fields: [classGroupId], references: [id], onDelete: Restrict)
+  attendance    AttendanceRecord[]
+
+  @@unique([institutionId, studentNumber])
+  @@index([institutionId, lastName, firstName])
+  @@index([institutionId, classGroupId, status])
+}
+
+model AttendanceRecord {
+  id            String           @id @default(cuid())
+  institutionId String
+  studentId     String
+  date          DateTime         @db.Date
+  status        AttendanceStatus
+  recordedById  String
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  institution   Institution      @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  student       Student          @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([institutionId, studentId, date])
+  @@index([institutionId, date, status])
+  @@index([institutionId, studentId, date])
 }
 
 model AuditEvent {

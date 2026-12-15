@@ -9,6 +9,8 @@ on:
 jobs:
   validate:
     runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://mirfad:mirfad@localhost:5432/mirfad?schema=public
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -17,7 +19,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
 
       - name: Install dependencies
         run: npm install
@@ -28,5 +29,11 @@ jobs:
       - name: Type check
         run: npm run typecheck
 
+      - name: Unit tests
+        run: npm test
+
       - name: Lint
         run: npm run lint
+
+      - name: Build
+        run: npm run build
