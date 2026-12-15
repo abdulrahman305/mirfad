@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { assertInstitutionPermission, type InstitutionContext } from "./authorization";
-import { generateTimetable, type TimetableConflict } from "./timetable-engine";
+import { generateTimetable } from "./timetable-engine";
 import { prisma } from "./prisma";
 
 const requirementSchema = z.object({
@@ -293,5 +293,83 @@ export async function publishTimetablePlan(
       }
     });
     return updated;
+  });
+}
+
+export async function setTeacherAvailability(
+  context: InstitutionContext,
+  input: unknown
+) {
+  assertInstitutionPermission(context, "timetable:manage");
+  const parsed = z.object({
+    teacherUserId: z.string().min(1),
+    slots: z.array(z.object({
+      dayOfWeek: z.number().int().min(1).max(7),
+      periodIndex: z.number().int().min(1).max(16),
+      isAvailable: z.boolean()
+    })).min(1).max(84).refine(
+      (slots) => new Set(slots.map((slot) => `${slot.dayOfWeek}:${slot.periodIndex}`)).size === slots.length,
+      "Each weekly period may appear only once."
+    )
+  }).safeParse(input);
+  if (!parsed.success) throw new TimetableValidationError("Provide a teacher and unique weekly availability periods.");
+
+  const teacher = await prisma.membership.findFirst({
+    where: {
+      institutionId: context.institutionId,
+      userId: parsed.data.teacherUserId,
+      role: { in: ["TEACHER", "SCHOOL_LEADER", "ADMIN", "OWNER"] }
+    },
+    select: { userId: true }
+  });
+  if (!teacher) throw new TimetableValidationError("The selected teacher is not in this institution.");
+
+  await prisma.$transaction(async (tx) => {
+    for (const slot of parsed.data.slots) {
+      await tx.teacherAvailability.upsert({
+        where: {
+          institutionId_teacherUserId_dayOfWeek_periodIndex: {
+            institutionId: context.institutionId,
+            teacherUserId: teacher.userId,
+            dayOfWeek: slot.dayOfWeek,
+            periodIndex: slot.periodIndex
+          }
+        },
+        create: {
+          institutionId: context.institutionId,
+          teacherUserId: teacher.userId,
+          ...slot
+        },
+        update: { isAvailable: slot.isAvailable }
+      });
+    }
+    await tx.auditEvent.create({
+      data: {
+        institutionId: context.institutionId,
+        actorUserId: context.userId,
+        action: "timetable.teacher_availability_updated",
+        entityType: "TeacherAvailability",
+        entityId: teacher.userId,
+        metadata: { updatedPeriods: parsed.data.slots.length }
+      }
+    });
+  });
+  return { updated: parsed.data.slots.length };
+}
+
+export async function getTeacherAvailability(
+  context: InstitutionContext,
+  teacherUserId: string
+) {
+  assertInstitutionPermission(context, "timetable:read");
+  const teacher = await prisma.membership.findFirst({
+    where: { institutionId: context.institutionId, userId: teacherUserId },
+    select: { userId: true }
+  });
+  if (!teacher) throw new TimetableValidationError("The teacher is not in this institution.");
+  return prisma.teacherAvailability.findMany({
+    where: { institutionId: context.institutionId, teacherUserId },
+    orderBy: [{ dayOfWeek: "asc" }, { periodIndex: "asc" }],
+    select: { dayOfWeek: true, periodIndex: true, isAvailable: true }
   });
 }
