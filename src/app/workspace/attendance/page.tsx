@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { getAuthenticatedInstitutionContext } from "@/lib/auth";
 import { hasInstitutionPermission } from "@/lib/authorization";
 import { prisma } from "@/lib/prisma";
+import { getAccessibleClassIds } from "@/lib/class-scope";
 import { AttendanceRecorder } from "./attendance-recorder";
 
 export const metadata: Metadata = {
@@ -24,13 +25,17 @@ export default async function AttendancePage({
     return <main className="grid min-h-screen place-items-center p-6"><p role="alert" className="rounded-2xl border border-[var(--border)] bg-white p-6">لا تملك صلاحية عرض سجلات الحضور.</p></main>;
   }
 
+  const accessibleClassIds = await getAccessibleClassIds(context);
   const [institution, classes] = await Promise.all([
     prisma.institution.findUnique({
       where: { id: context.institutionId },
       select: { name: true }
     }),
     prisma.classGroup.findMany({
-      where: { institutionId: context.institutionId },
+      where: {
+        institutionId: context.institutionId,
+        ...(accessibleClassIds === null ? {} : { id: { in: accessibleClassIds } })
+      },
       orderBy: [{ academicYear: "desc" }, { name: "asc" }],
       select: { id: true, name: true, academicYear: true }
     })
