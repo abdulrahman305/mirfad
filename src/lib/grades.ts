@@ -4,6 +4,7 @@ import {
   type InstitutionContext
 } from "./authorization";
 import { prisma } from "./prisma";
+import { assertClassAccess, getAccessibleClassIds } from "./class-scope";
 
 const assessmentInputSchema = z.object({
   classGroupId: z.string().min(1),
@@ -35,6 +36,7 @@ export async function createAssessment(context: InstitutionContext, input: unkno
   if (!parsed.success) {
     throw new GradeWorkflowValidationError(parsed.error.issues[0]?.message ?? "Invalid assessment.");
   }
+  await assertClassAccess(context, parsed.data.classGroupId);
   const classGroup = await prisma.classGroup.findFirst({
     where: { id: parsed.data.classGroupId, institutionId: context.institutionId },
     select: { id: true }
@@ -69,8 +71,12 @@ export async function createAssessment(context: InstitutionContext, input: unkno
 
 export async function listAssessments(context: InstitutionContext) {
   assertInstitutionPermission(context, "grades:read");
+  const accessibleClassIds = await getAccessibleClassIds(context);
   const assessments = await prisma.assessment.findMany({
-    where: { institutionId: context.institutionId },
+    where: {
+      institutionId: context.institutionId,
+      ...(accessibleClassIds === null ? {} : { classGroupId: { in: accessibleClassIds } })
+    },
     orderBy: [{ createdAt: "desc" }, { id: "asc" }],
     select: {
       id: true,
@@ -106,6 +112,7 @@ export async function getAssessmentGrades(
     }
   });
   if (!assessment) throw new GradeWorkflowValidationError("Assessment not found.");
+  await assertClassAccess(context, assessment.classGroupId);
 
   const students = await prisma.student.findMany({
     where: {
@@ -158,6 +165,17 @@ export async function enterAssessmentGrades(
       select: { id: true, classGroupId: true, maxScore: true, status: true }
     });
     if (!assessment) throw new GradeWorkflowValidationError("Assessment not found.");
+    if (context.role === "TEACHER") {
+      const assignment = await tx.classTeacherAssignment.findFirst({
+        where: {
+          institutionId: context.institutionId,
+          classGroupId: assessment.classGroupId,
+          teacherUserId: context.userId
+        },
+        select: { id: true }
+      });
+      if (!assignment) throw new Error("Forbidden: this class is not assigned to the current teacher.");
+    }
 
     const maxScore = Number(assessment.maxScore);
     if (parsed.data.entries.some((entry) => entry.score > maxScore)) {
