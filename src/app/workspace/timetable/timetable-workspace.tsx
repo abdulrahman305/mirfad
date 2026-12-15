@@ -1,9 +1,27 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 type ClassOption = { id: string; name: string; academicYear: string };
 type TeacherOption = { userId: string; name: string; email: string };
+type SlotOption = {
+  id: string;
+  classGroupId: string;
+  teacherUserId: string;
+  subject: string;
+  dayOfWeek: number;
+  periodIndex: number;
+  classGroup: { name: string };
+};
+type PlanDetail = {
+  id: string;
+  name: string;
+  academicYear: string;
+  daysPerWeek: number;
+  periodsPerDay: number;
+  status: "DRAFT" | "PUBLISHED";
+  slots: SlotOption[];
+};
 type PlanOption = {
   id: string;
   name: string;
@@ -36,7 +54,7 @@ export function TimetableWorkspace({
 }) {
   const [plans, setPlans] = useState(initialPlans);
   const [planId, setPlanId] = useState(initialPlans[0]?.id ?? "");
-  const [plan, setPlan] = useState<Record<string, any> | null>(null);
+  const [plan, setPlan] = useState<PlanDetail | null>(null);
   const [requirements, setRequirements] = useState<RequirementDraft[]>([{
     classGroupId: classes[0]?.id ?? "",
     teacherUserId: teachers[0]?.userId ?? "",
@@ -62,14 +80,18 @@ export function TimetableWorkspace({
     }
   }
 
-  async function loadPlan(id: string) {
+  const loadPlan = useCallback(async (id: string) => {
     const response = await fetch(`/api/v1/institutions/${encodeURIComponent(institutionId)}/timetables/${encodeURIComponent(id)}`);
     const result = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(result.error ?? "تعذر تحميل الجدول.");
-    setPlan(result.plan);
-  }
+    setPlan(result.plan as PlanDetail);
+  }, [institutionId]);
 
-  async function createPlan(event: React.FormEvent<HTMLFormElement>) {
+  useEffect(() => {
+    if (planId) void loadPlan(planId);
+  }, [planId, loadPlan]);
+
+  async function createPlan(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
     setError("");
@@ -248,7 +270,7 @@ export function TimetableWorkspace({
             {plans.map((item) => <option key={item.id} value={item.id}>{item.name} — {item.academicYear} ({item.status === "PUBLISHED" ? "منشور" : "مسودة"})</option>)}
           </select>
           {canManage && plan?.status === "DRAFT" && <div className="mt-4 flex flex-wrap gap-2"><button type="button" disabled={busy} onClick={() => void generate()} className="rounded-xl bg-[var(--brand)] px-4 py-2.5 font-semibold text-white">إنشاء أو إعادة إنشاء الجدول</button>{plan?.slots?.length > 0 && <button type="button" disabled={busy} onClick={() => void publish()} className="rounded-xl border border-[var(--brand)] px-4 py-2.5 font-semibold text-[var(--brand)]">مراجعة ونشر الجدول</button>}</div>}
-          {plan?.slots?.length > 0 && <div className="mt-5 overflow-x-auto"><table className="w-full min-w-[650px] text-right text-sm"><thead><tr className="border-b"><th className="p-2">الفصل</th><th className="p-2">المادة</th><th className="p-2">المعلم</th><th className="p-2">اليوم</th><th className="p-2">الحصة</th><th className="p-2">تعديل</th></tr></thead><tbody>{plan.slots.map((slot: any) => <tr key={slot.id} className="border-b border-[var(--border)]"><td className="p-2">{slot.classGroup.name}</td><td className="p-2">{slot.subject}</td><td className="p-2">{teachers.find((teacher) => teacher.userId === slot.teacherUserId)?.name || "معلم"}</td><td className="p-2">{slot.dayOfWeek}</td><td className="p-2">{slot.periodIndex}</td><td className="p-2">{canManage && plan.status === "DRAFT" ? <div className="flex gap-1"><select id={`day-${slot.id}`} defaultValue={slot.dayOfWeek} className="rounded border px-1 py-1">{Array.from({ length: plan.daysPerWeek }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}</option>)}</select><select id={`period-${slot.id}`} defaultValue={slot.periodIndex} className="rounded border px-1 py-1">{Array.from({ length: plan.periodsPerDay }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}</option>)}</select><button type="button" onClick={() => { const day = Number((document.getElementById(`day-${slot.id}`) as HTMLSelectElement).value); const period = Number((document.getElementById(`period-${slot.id}`) as HTMLSelectElement).value); void moveSlot(slot.id, day, period); }} className="rounded border px-2">حفظ</button></div> : "—"}</td></tr>)}</tbody></table></div>}
+          {plan?.slots?.length > 0 && <div className="mt-5 overflow-x-auto"><table className="w-full min-w-[650px] text-right text-sm"><thead><tr className="border-b"><th className="p-2">الفصل</th><th className="p-2">المادة</th><th className="p-2">المعلم</th><th className="p-2">اليوم</th><th className="p-2">الحصة</th><th className="p-2">تعديل</th></tr></thead><tbody>{plan.slots.map((slot) => <tr key={slot.id} className="border-b border-[var(--border)]"><td className="p-2">{slot.classGroup.name}</td><td className="p-2">{slot.subject}</td><td className="p-2">{teachers.find((teacher) => teacher.userId === slot.teacherUserId)?.name || "معلم"}</td><td className="p-2">{slot.dayOfWeek}</td><td className="p-2">{slot.periodIndex}</td><td className="p-2">{canManage && plan.status === "DRAFT" ? <div className="flex gap-1"><select id={`day-${slot.id}`} defaultValue={slot.dayOfWeek} className="rounded border px-1 py-1">{Array.from({ length: plan.daysPerWeek }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}</option>)}</select><select id={`period-${slot.id}`} defaultValue={slot.periodIndex} className="rounded border px-1 py-1">{Array.from({ length: plan.periodsPerDay }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}</option>)}</select><button type="button" onClick={() => { const day = Number((document.getElementById(`day-${slot.id}`) as HTMLSelectElement).value); const period = Number((document.getElementById(`period-${slot.id}`) as HTMLSelectElement).value); void moveSlot(slot.id, day, period); }} className="rounded border px-2">حفظ</button></div> : "—"}</td></tr>)}</tbody></table></div>}
         </>}
       </section>
       {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
