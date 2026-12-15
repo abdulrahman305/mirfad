@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getAuthenticatedInstitutionContext } from "@/lib/auth";
-import { parseStudentCsv } from "@/lib/student-csv";
+import { parseStudentCsv, StudentCsvParseError } from "@/lib/student-csv";
 import { importStudents } from "@/lib/students";
 import { hasSameOrigin, serviceErrorResponse } from "@/lib/http";
 
@@ -33,22 +33,29 @@ export async function POST(
       return NextResponse.json({ error: "Provide CSV data or validated student rows." }, { status: 400 });
     }
 
-    const payload = body as { csv?: unknown; classGroupId?: unknown; students?: unknown };
-    const input = typeof payload.csv === "string"
-      ? {
-          classGroupId: typeof payload.classGroupId === "string" ? payload.classGroupId : undefined,
-          students: parseStudentCsv(payload.csv)
+    const payload = body as { csv?: unknown; classGroupId?: unknown };
+    let input: unknown = body;
+    if (typeof payload.csv === "string") {
+      let students;
+      try {
+        students = parseStudentCsv(payload.csv);
+      } catch (error) {
+        if (error instanceof StudentCsvParseError) {
+          return NextResponse.json({ error: error.message }, { status: 400 });
         }
-      : body;
+        throw error;
+      }
+      input = {
+        classGroupId: typeof payload.classGroupId === "string" ? payload.classGroupId : undefined,
+        students
+      };
+    }
 
     const result = await importStudents(context, input);
     return NextResponse.json(result, { status: 201 });
   } catch (error) {
     if (error instanceof SyntaxError) {
       return NextResponse.json({ error: "The request body is not valid JSON." }, { status: 400 });
-    }
-    if (error instanceof Error && error.name === "Error") {
-      return NextResponse.json({ error: error.message }, { status: 400 });
     }
     return serviceErrorResponse(error);
   }
