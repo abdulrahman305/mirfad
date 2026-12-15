@@ -2,6 +2,7 @@ import { z } from "zod";
 import { assertInstitutionPermission, type InstitutionContext } from "./authorization";
 import { getAttendanceReport, getGradeReport } from "./reports";
 import { prisma } from "./prisma";
+import { getAccessibleClassIds } from "./class-scope";
 
 const requestSchema = z.discriminatedUnion("task", [
   z.object({
@@ -101,8 +102,12 @@ export class LocalOperationsProvider implements OperationsProvider {
         assertInstitutionPermission(context, "reports:read");
         const today = new Date();
         today.setUTCHours(0, 0, 0, 0);
+        const accessibleClassIds = await getAccessibleClassIds(context);
         const classes = await prisma.classGroup.findMany({
-          where: { institutionId: context.institutionId },
+          where: {
+            institutionId: context.institutionId,
+            ...(accessibleClassIds === null ? {} : { id: { in: accessibleClassIds } })
+          },
           orderBy: { name: "asc" },
           select: { id: true, name: true }
         });
@@ -153,10 +158,17 @@ export class LocalOperationsProvider implements OperationsProvider {
           include: { slots: { include: { classGroup: { select: { name: true } } } } }
         });
         if (!plan) throw new OperationsAgentError("Timetable plan not found.");
+        const accessibleClassIds = await getAccessibleClassIds(context);
+        const visibleSlots = context.role === "TEACHER"
+          ? plan.slots.filter((slot) =>
+              slot.teacherUserId === context.userId ||
+              accessibleClassIds?.includes(slot.classGroupId)
+            )
+          : plan.slots;
         const unavailableRows = await prisma.teacherAvailability.findMany({
           where: {
             institutionId: context.institutionId,
-            teacherUserId: { in: [...new Set(plan.slots.map((slot) => slot.teacherUserId))] },
+            teacherUserId: { in: [...new Set(visibleSlots.map((slot) => slot.teacherUserId))] },
             isAvailable: false
           },
           select: { teacherUserId: true, dayOfWeek: true, periodIndex: true }
@@ -164,9 +176,9 @@ export class LocalOperationsProvider implements OperationsProvider {
         const unavailable = new Set(unavailableRows.map((item) =>
           `${item.teacherUserId}:${item.dayOfWeek}:${item.periodIndex}`
         ));
-        const buckets = new Map<string, typeof plan.slots>();
+        const buckets = new Map<string, typeof visibleSlots>();
         const conflicts: OperationsFinding[] = [];
-        for (const slot of plan.slots) {
+        for (const slot of visibleSlots) {
           if (unavailable.has(`${slot.teacherUserId}:${slot.dayOfWeek}:${slot.periodIndex}`)) {
             conflicts.push({
               title: "Teacher availability conflict",
