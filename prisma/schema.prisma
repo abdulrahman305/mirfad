@@ -49,6 +49,7 @@ model Institution {
   teacherAvailability TeacherAvailability[]
   notifications Notification[]
   messageDrafts MessageDraft[]
+  teacherAssignments ClassTeacherAssignment[]
 }
 
 model User {
@@ -127,6 +128,7 @@ model ClassGroup {
   assessments   Assessment[]
   timetableRequirements TimetableRequirement[]
   timetableSlots TimetableSlot[]
+  teacherAssignments ClassTeacherAssignment[]
 
   @@unique([institutionId, name, academicYear])
   @@index([institutionId, academicYear])
@@ -332,4 +334,19 @@ model Notification {
 
   @@index([recipientId, readAt, createdAt])
   @@index([institutionId, createdAt])
+}
+
+model ClassTeacherAssignment {
+  id            String      @id @default(cuid())
+  institutionId String
+  classGroupId  String
+  teacherUserId String
+  subject       String?
+  createdAt     DateTime    @default(now())
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  classGroup    ClassGroup  @relation(fields: [classGroupId], references: [id], onDelete: Cascade)
+
+  @@unique([institutionId, classGroupId, teacherUserId])
+  @@index([institutionId, teacherUserId])
+  @@index([institutionId, classGroupId])
 }
