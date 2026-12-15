@@ -31,10 +31,11 @@ export function StudentActions({
 
   async function createClass(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const form = event.currentTarget;
     setBusy(true);
     setError("");
     setMessage("");
-    const values = Object.fromEntries(new FormData(event.currentTarget).entries());
+    const values = Object.fromEntries(new FormData(form).entries());
     try {
       const response = await fetch(`/api/institutions/${encodeURIComponent(institutionId)}/classes`, {
         method: "POST",
@@ -44,7 +45,7 @@ export function StudentActions({
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error ?? "تعذر إنشاء الفصل.");
       setMessage("تم إنشاء الفصل.");
-      event.currentTarget.reset();
+      form.reset();
       router.refresh();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "تعذر إنشاء الفصل.");
