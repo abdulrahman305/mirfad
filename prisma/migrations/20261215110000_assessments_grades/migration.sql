@@ -28,8 +28,6 @@ CREATE TABLE "GradeRecord" (
     CONSTRAINT "GradeRecord_pkey" PRIMARY KEY ("id")
 );
 
-CREATE UNIQUE INDEX "Assessment_id_institutionId_key"
-    ON "Assessment"("id", "institutionId");
 CREATE INDEX "Assessment_institutionId_classGroupId_status_idx"
     ON "Assessment"("institutionId", "classGroupId", "status");
 CREATE INDEX "Assessment_institutionId_createdAt_idx"
