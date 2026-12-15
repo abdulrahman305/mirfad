@@ -47,6 +47,14 @@ export async function recordClassAttendance(
   const studentIds = entries.map((entry) => entry.studentId);
 
   return prisma.$transaction(async (tx) => {
+    const classGroup = await tx.classGroup.findFirst({
+      where: { id: classGroupId, institutionId: context.institutionId },
+      select: { id: true }
+    });
+    if (!classGroup) {
+      throw new AttendanceValidationError("This class is not available in your institution.");
+    }
+
     const roster = await tx.student.findMany({
       where: {
         institutionId: context.institutionId,
@@ -57,9 +65,12 @@ export async function recordClassAttendance(
     });
     const rosterIds = new Set(roster.map((student) => student.id));
 
-    if (entries.some((entry) => !rosterIds.has(entry.studentId))) {
+    if (
+      entries.length !== rosterIds.size ||
+      entries.some((entry) => !rosterIds.has(entry.studentId))
+    ) {
       throw new AttendanceValidationError(
-        "The class roster changed or contains students outside this class. Refresh it and try again."
+        "The class roster changed or the submission does not include every active student. Refresh it and try again."
       );
     }
 
@@ -144,6 +155,14 @@ export async function getClassAttendance(
   }
 
   const date = new Date(`${dateKey}T00:00:00.000Z`);
+  const classGroup = await prisma.classGroup.findFirst({
+    where: { id: classGroupId, institutionId: context.institutionId },
+    select: { id: true }
+  });
+  if (!classGroup) {
+    throw new AttendanceValidationError("This class is not available in your institution.");
+  }
+
   const students = await prisma.student.findMany({
     where: {
       institutionId: context.institutionId,
