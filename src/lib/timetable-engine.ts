@@ -7,7 +7,7 @@ export type TimetableRequirementInput = {
 };
 
 export type TimetablePosition = { dayOfWeek: number; periodIndex: number };
-export type ScheduledLesson = TimetableRequirementInput & TimetablePosition;
+export type ScheduledLesson = Omit<TimetableRequirementInput, "periodsPerWeek"> & TimetablePosition;
 export type TimetableConflict = {
   classGroupId: string;
   teacherUserId: string;
@@ -47,13 +47,14 @@ export function generateTimetable(input: {
   for (const requirement of requirements) {
     if (!requirement.classGroupId || !requirement.teacherUserId ||
         !requirement.subject.trim() || !Number.isInteger(requirement.periodsPerWeek) ||
-        requirement.periodsPerWeek < 1 || requirement.periodsPerWeek > slotsPerWeek) {
+        requirement.periodsPerWeek < 1 || requirement.periodsPerWeek > 500) {
       return { ok: false, reasons: ["Every requirement needs a class, teacher, subject, and valid weekly period count."], exploredNodes: 0 };
     }
     perClass.set(requirement.classGroupId, (perClass.get(requirement.classGroupId) ?? 0) + requirement.periodsPerWeek);
     perTeacher.set(requirement.teacherUserId, (perTeacher.get(requirement.teacherUserId) ?? 0) + requirement.periodsPerWeek);
-    for (let occurrence = 0; occurrence < requirement.periodsPerWeek; occurrence += 1) {
-      lessons.push({ ...requirement, sourceIndex: lessons.length });
+    const { periodsPerWeek, ...lesson } = requirement;
+    for (let occurrence = 0; occurrence < periodsPerWeek; occurrence += 1) {
+      lessons.push({ ...lesson, sourceIndex: lessons.length });
     }
   }
 

@@ -100,7 +100,8 @@ export function StudentList({
   function toggle(id: string, checked: boolean) {
     setSelected((current) => {
       const next = new Set(current);
-      checked ? next.add(id) : next.delete(id);
+      if (checked) next.add(id);
+      else next.delete(id);
       return next;
     });
   }

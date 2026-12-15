@@ -16,6 +16,7 @@ describe("timetable generation", () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.slots).toHaveLength(4);
+    expect(result.slots[0]).not.toHaveProperty("periodsPerWeek");
     const classPeriods = result.slots.map((slot) => `${slot.classGroupId}:${slot.dayOfWeek}:${slot.periodIndex}`);
     const teacherPeriods = result.slots.map((slot) => `${slot.teacherUserId}:${slot.dayOfWeek}:${slot.periodIndex}`);
     const roomPeriods = result.slots.map((slot) => `${slot.roomName}:${slot.dayOfWeek}:${slot.periodIndex}`);
