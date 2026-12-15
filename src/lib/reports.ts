@@ -100,7 +100,7 @@ export async function getAttendanceReport(context: InstitutionContext, input: un
 }
 
 export async function getGradeReport(context: InstitutionContext) {
-  assertInstitutionPermission(context, "reports:read");
+  assertInstitutionPermission(context, "grades:read");
   const accessibleClassIds = await getAccessibleClassIds(context);
   const records = await prisma.gradeRecord.findMany({
     where: {
