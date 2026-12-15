@@ -29,6 +29,11 @@ enum AttendanceStatus {
   EXCUSED
 }
 
+enum AccountTokenPurpose {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+}
+
 model Institution {
   id          String       @id @default(cuid())
   name        String
@@ -39,6 +44,12 @@ model Institution {
   classes     ClassGroup[]
   students    Student[]
   attendance  AttendanceRecord[]
+  assessments Assessment[]
+  timetablePlans TimetablePlan[]
+  teacherAvailability TeacherAvailability[]
+  notifications Notification[]
+  messageDrafts MessageDraft[]
+  teacherAssignments ClassTeacherAssignment[]
 }
 
 model User {
@@ -50,6 +61,45 @@ model User {
   createdAt       DateTime     @default(now())
   updatedAt       DateTime     @updatedAt
   memberships     Membership[]
+  sessions        UserSession[]
+  accountTokens   AccountToken[]
+  notifications   Notification[]
+}
+
+model UserSession {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@index([expiresAt])
+}
+
+model AccountToken {
+  id        String             @id @default(cuid())
+  userId    String
+  tokenHash String             @unique
+  purpose   AccountTokenPurpose
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime           @default(now())
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose, createdAt])
+  @@index([expiresAt])
+}
+
+model AuthRateLimit {
+  key             String   @id
+  windowStartedAt DateTime
+  attempts        Int
+  updatedAt       DateTime @updatedAt
+
+  @@index([windowStartedAt])
 }
 
 model Membership {
@@ -75,6 +125,10 @@ model ClassGroup {
   updatedAt     DateTime     @updatedAt
   institution   Institution  @relation(fields: [institutionId], references: [id], onDelete: Cascade)
   students      Student[]
+  assessments   Assessment[]
+  timetableRequirements TimetableRequirement[]
+  timetableSlots TimetableSlot[]
+  teacherAssignments ClassTeacherAssignment[]
 
   @@unique([institutionId, name, academicYear])
   @@index([institutionId, academicYear])
@@ -93,6 +147,7 @@ model Student {
   institution   Institution    @relation(fields: [institutionId], references: [id], onDelete: Cascade)
   classGroup    ClassGroup?    @relation(fields: [classGroupId], references: [id], onDelete: Restrict)
   attendance    AttendanceRecord[]
+  gradeRecords  GradeRecord[]
 
   @@unique([institutionId, studentNumber])
   @@index([institutionId, lastName, firstName])
@@ -128,4 +183,170 @@ model AuditEvent {
 
   @@index([institutionId, createdAt])
   @@index([actorUserId, createdAt])
+}
+
+enum AssessmentStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum TimetableStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum MessageDraftStatus {
+  DRAFT
+  SENT
+}
+
+model Assessment {
+  id            String           @id @default(cuid())
+  institutionId String
+  classGroupId  String
+  title         String
+  subject       String
+  maxScore      Decimal          @db.Decimal(8, 2)
+  status        AssessmentStatus @default(DRAFT)
+  createdById   String
+  publishedAt   DateTime?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  institution   Institution      @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  classGroup    ClassGroup       @relation(fields: [classGroupId], references: [id], onDelete: Restrict)
+  grades        GradeRecord[]
+
+  @@index([institutionId, classGroupId, status])
+  @@index([institutionId, createdAt])
+}
+
+model GradeRecord {
+  id           String     @id @default(cuid())
+  assessmentId String
+  studentId    String
+  score        Decimal    @db.Decimal(8, 2)
+  enteredById  String
+  approvedById String?
+  approvedAt   DateTime?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  assessment   Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  student      Student    @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([assessmentId, studentId])
+  @@index([studentId, createdAt])
+}
+
+model TimetablePlan {
+  id            String          @id @default(cuid())
+  institutionId String
+  name          String
+  academicYear  String
+  daysPerWeek   Int             @default(5)
+  periodsPerDay Int             @default(7)
+  status        TimetableStatus @default(DRAFT)
+  createdById   String
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  institution   Institution    @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  requirements  TimetableRequirement[]
+  slots         TimetableSlot[]
+
+  @@index([institutionId, academicYear, status])
+}
+
+model TimetableRequirement {
+  id            String        @id @default(cuid())
+  planId        String
+  classGroupId  String
+  teacherUserId String
+  subject       String
+  periodsPerWeek Int
+  roomName      String?
+  plan          TimetablePlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  classGroup    ClassGroup    @relation(fields: [classGroupId], references: [id], onDelete: Cascade)
+
+  @@index([planId, classGroupId])
+  @@index([planId, teacherUserId])
+}
+
+model TimetableSlot {
+  id            String        @id @default(cuid())
+  planId        String
+  classGroupId  String
+  teacherUserId String
+  subject       String
+  roomName      String?
+  dayOfWeek     Int
+  periodIndex   Int
+  createdAt     DateTime      @default(now())
+  plan          TimetablePlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  classGroup    ClassGroup    @relation(fields: [classGroupId], references: [id], onDelete: Cascade)
+
+  @@unique([planId, classGroupId, dayOfWeek, periodIndex])
+  @@index([planId, teacherUserId, dayOfWeek, periodIndex])
+  @@index([planId, roomName, dayOfWeek, periodIndex])
+}
+
+model TeacherAvailability {
+  id            String      @id @default(cuid())
+  institutionId String
+  teacherUserId String
+  dayOfWeek     Int
+  periodIndex   Int
+  isAvailable   Boolean     @default(false)
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+
+  @@unique([institutionId, teacherUserId, dayOfWeek, periodIndex])
+  @@index([institutionId, teacherUserId])
+}
+
+model MessageDraft {
+  id            String            @id @default(cuid())
+  institutionId String
+  createdById   String
+  recipientId   String
+  title         String
+  body          String
+  status        MessageDraftStatus @default(DRAFT)
+  sentAt        DateTime?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+  institution   Institution      @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  notification  Notification?
+
+  @@index([institutionId, status, createdAt])
+  @@index([recipientId, createdAt])
+}
+
+model Notification {
+  id            String      @id @default(cuid())
+  institutionId String
+  recipientId   String
+  draftId       String?     @unique
+  title         String
+  body          String
+  readAt        DateTime?
+  createdAt     DateTime    @default(now())
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  recipient     User        @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+  draft         MessageDraft? @relation(fields: [draftId], references: [id], onDelete: SetNull)
+
+  @@index([recipientId, readAt, createdAt])
+  @@index([institutionId, createdAt])
+}
+
+model ClassTeacherAssignment {
+  id            String      @id @default(cuid())
+  institutionId String
+  classGroupId  String
+  teacherUserId String
+  subject       String?
+  createdAt     DateTime    @default(now())
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  classGroup    ClassGroup  @relation(fields: [classGroupId], references: [id], onDelete: Cascade)
+
+  @@unique([institutionId, classGroupId, teacherUserId])
+  @@index([institutionId, teacherUserId])
+  @@index([institutionId, classGroupId])
 }

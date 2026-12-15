@@ -7,6 +7,13 @@ export type CsvStudentRow = {
   lastName: string;
 };
 
+export class StudentCsvParseError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "StudentCsvParseError";
+  }
+}
+
 const headerAliases: Record<keyof CsvStudentRow, string[]> = {
   studentNumber: ["studentnumber", "student_number", "student number", "رقم الطالب", "الرقم الأكاديمي"],
   firstName: ["firstname", "first_name", "first name", "given name", "الاسم الأول", "الاسم"],
@@ -19,7 +26,7 @@ const headerAliases: Record<keyof CsvStudentRow, string[]> = {
  */
 export function parseStudentCsv(text: string): CsvStudentRow[] {
   if (new TextEncoder().encode(text).byteLength > MAX_CSV_BYTES) {
-    throw new Error("CSV files must be 2 MB or smaller.");
+    throw new StudentCsvParseError("CSV files must be 2 MB or smaller.");
   }
 
   const normalized = text.replace(/^\uFEFF/, "");
@@ -28,10 +35,10 @@ export function parseStudentCsv(text: string): CsvStudentRow[] {
     .filter((record) => record.some((cell) => cell.trim() !== ""));
 
   if (records.length < 2) {
-    throw new Error("The CSV file must include a header and at least one student.");
+    throw new StudentCsvParseError("The CSV file must include a header and at least one student.");
   }
   if (records.length - 1 > MAX_STUDENT_ROWS) {
-    throw new Error("Import up to 1,000 students at a time.");
+    throw new StudentCsvParseError("Import up to 1,000 students at a time.");
   }
 
   const headers = records[0].map(normalizeHeader);
@@ -40,14 +47,19 @@ export function parseStudentCsv(text: string): CsvStudentRow[] {
   for (const field of Object.keys(headerAliases) as Array<keyof CsvStudentRow>) {
     const index = headers.findIndex((header) => headerAliases[field].includes(header));
     if (index < 0) {
-      throw new Error(`The CSV file is missing a required ${field} column.`);
+      throw new StudentCsvParseError(`The CSV file is missing a required ${field} column.`);
     }
     columns[field] = index;
+  }
+  if (new Set(Object.values(columns)).size !== 3) {
+    throw new StudentCsvParseError("Each required student field needs its own CSV column.");
   }
 
   return records.slice(1).map((record, index) => {
     if (record.length !== headers.length) {
-      throw new Error(`CSV row ${index + 2} has ${record.length} columns; expected ${headers.length}.`);
+      throw new StudentCsvParseError(
+        `CSV row ${index + 2} has ${record.length} columns; expected ${headers.length}.`
+      );
     }
     return {
       studentNumber: record[columns.studentNumber].trim(),
@@ -79,7 +91,9 @@ function detectDelimiter(text: string): string {
     return count;
   });
   const best = Math.max(...counts);
-  if (best === 0) throw new Error("Could not detect a CSV delimiter in the header.");
+  if (best === 0) {
+    throw new StudentCsvParseError("Could not detect a CSV delimiter in the header.");
+  }
   return candidates[counts.indexOf(best)];
 }
 
@@ -104,7 +118,10 @@ function parseRecords(text: string, delimiter: string): string[][] {
       continue;
     }
 
-    if (character === '"' && field.length === 0) {
+    if (character === '"') {
+      if (field.length !== 0) {
+        throw new StudentCsvParseError("A quoted CSV field must start with a quote.");
+      }
       quoted = true;
     } else if (character === delimiter) {
       record.push(field);
@@ -120,7 +137,7 @@ function parseRecords(text: string, delimiter: string): string[][] {
     }
   }
 
-  if (quoted) throw new Error("The CSV file contains an unclosed quoted field.");
+  if (quoted) throw new StudentCsvParseError("The CSV file contains an unclosed quoted field.");
   if (field.length > 0 || record.length > 0) {
     record.push(field);
     records.push(record);
