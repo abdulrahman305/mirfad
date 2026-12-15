@@ -48,7 +48,7 @@ The migrations create the foundation tables and the initial student/class/attend
 
 ## Current implementation boundary
 
-The current repository includes role-permission primitives, class and student server services, CSV parsing and import preview, and transactional attendance services. These are not connected to authenticated API routes or a user interface. There is no authentication/session or email-delivery implementation yet, so these services must only be called from trusted server code and the project is not ready for production use. CSV import is supported by the parser; XLSX import is not implemented.
+The current repository includes MIRFAD email/password identity with mandatory email verification, persistent revocable sessions, an Arabic web sign-in flow, a tenant-scoped operations dashboard, student and class APIs, CSV import preview and confirmation, and class attendance recording with permission-gated corrections and audit events. Browser sessions use HttpOnly cookies. The stable `/api/v1` contract also supports native bearer sessions for future iOS and Android clients; see [docs/API.md](docs/API.md). Student imports currently support CSV only; XLSX import is not implemented. Timetables, exams and grades, communications, exports, and AI workflows remain future work.
 
 ## Security baseline
 
@@ -62,7 +62,7 @@ The current repository includes role-permission primitives, class and student se
 
 ## Project status
 
-**Foundation stage — not production ready.** Features are complete only after implementation, automated checks, and verification of authenticated user workflows.
+**Early operational foundation — not production ready.** Email delivery requires SMTP configuration; the database migrations must be applied to a reviewed environment. Automated checks exist but were not run in the remote authoring environment. See [docs/ROADMAP.md](docs/ROADMAP.md) if present and [docs/API.md](docs/API.md) for current boundaries.
 
 ## Contributions
 
