@@ -4,6 +4,7 @@ import { getAuthenticatedInstitutionContext } from "@/lib/auth";
 import { hasInstitutionPermission } from "@/lib/authorization";
 import { prisma } from "@/lib/prisma";
 import { listTimetablePlans } from "@/lib/timetable";
+import { getAccessibleClassIds } from "@/lib/class-scope";
 import { TimetableWorkspace } from "./timetable-workspace";
 
 export const metadata: Metadata = {
@@ -26,17 +27,22 @@ export default async function TimetablePage({
     return <main className="grid min-h-screen place-items-center p-6"><p role="alert" className="rounded-2xl border border-[var(--border)] bg-white p-6">لا تملك صلاحية عرض الجداول.</p></main>;
   }
 
+  const accessibleClassIds = await getAccessibleClassIds(context);
   const [plans, classes, teacherMemberships] = await Promise.all([
     listTimetablePlans(context),
     prisma.classGroup.findMany({
-      where: { institutionId: context.institutionId },
+      where: {
+        institutionId: context.institutionId,
+        ...(accessibleClassIds === null ? {} : { id: { in: accessibleClassIds } })
+      },
       orderBy: [{ academicYear: "desc" }, { name: "asc" }],
       select: { id: true, name: true, academicYear: true }
     }),
     prisma.membership.findMany({
       where: {
         institutionId: context.institutionId,
-        role: { in: ["TEACHER", "SCHOOL_LEADER", "ADMIN", "OWNER"] }
+        role: { in: ["TEACHER", "SCHOOL_LEADER", "ADMIN", "OWNER"] },
+        ...(context.role === "TEACHER" ? { userId: context.userId } : {})
       },
       orderBy: { user: { name: "asc" } },
       select: { userId: true, user: { select: { name: true } } }
