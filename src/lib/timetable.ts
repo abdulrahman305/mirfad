@@ -378,11 +378,21 @@ export async function setTeacherAvailability(
   return { updated: parsed.data.slots.length };
 }
 
+export function assertTeacherAvailabilityScope(
+  context: InstitutionContext,
+  teacherUserId: string
+): void {
+  if (context.role === "TEACHER" && teacherUserId !== context.userId) {
+    throw new Error("Forbidden: teachers may only view their own availability.");
+  }
+}
+
 export async function getTeacherAvailability(
   context: InstitutionContext,
   teacherUserId: string
 ) {
   assertInstitutionPermission(context, "timetable:read");
+  assertTeacherAvailabilityScope(context, teacherUserId);
   const teacher = await prisma.membership.findFirst({
     where: { institutionId: context.institutionId, userId: teacherUserId },
     select: { userId: true }
