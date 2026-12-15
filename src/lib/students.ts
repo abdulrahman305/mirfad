@@ -377,6 +377,7 @@ export async function getStudentProfile(context: InstitutionContext, studentId: 
     where: { id: studentId, institutionId: context.institutionId },
     select: {
       id: true,
+      classGroupId: true,
       studentNumber: true,
       firstName: true,
       lastName: true,
