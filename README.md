@@ -62,7 +62,7 @@ The current repository includes MIRFAD email/password identity with mandatory em
 
 ## Project status
 
-**Early operational foundation — not production ready.** Email delivery requires SMTP configuration; the database migrations must be applied to a reviewed environment. Automated checks exist but were not run in the remote authoring environment. See [docs/ROADMAP.md](docs/ROADMAP.md) if present and [docs/API.md](docs/API.md) for current boundaries.
+**Early operational foundation — not production ready.** Email delivery requires SMTP configuration; the database migrations must be applied to a reviewed environment. Automated checks exist but were not run in the remote authoring environment. See [docs/API.md](docs/API.md) for the current mobile API contract.
 
 ## Contributions
 
