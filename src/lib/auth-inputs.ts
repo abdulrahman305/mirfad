@@ -10,7 +10,8 @@ export const registrationSchema = z.object({
 export const loginSchema = z.object({
   email: z.string().trim().email().max(320),
   password: z.string().min(1).max(128),
-  institutionId: z.string().min(1).optional()
+  institutionId: z.string().min(1).optional(),
+  client: z.enum(["web", "native"]).optional()
 });
 
 export const emailSchema = z.object({
