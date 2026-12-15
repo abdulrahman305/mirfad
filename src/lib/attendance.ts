@@ -4,6 +4,7 @@ import {
   type InstitutionContext
 } from "./authorization";
 import { prisma } from "./prisma";
+import { assertClassAccess } from "./class-scope";
 
 const isoDate = z.string().refine((value) => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -45,6 +46,7 @@ export async function recordClassAttendance(
   const { classGroupId, date: dateKey, entries } = parsed.data;
   const date = new Date(`${dateKey}T00:00:00.000Z`);
   const studentIds = entries.map((entry) => entry.studentId);
+  await assertClassAccess(context, classGroupId);
 
   return prisma.$transaction(async (tx) => {
     const classGroup = await tx.classGroup.findFirst({
@@ -159,6 +161,7 @@ export async function getClassAttendance(
     throw new AttendanceValidationError("Choose a class and a valid date.");
   }
 
+  await assertClassAccess(context, classGroupId);
   const date = new Date(`${dateKey}T00:00:00.000Z`);
   const classGroup = await prisma.classGroup.findFirst({
     where: { id: classGroupId, institutionId: context.institutionId },
