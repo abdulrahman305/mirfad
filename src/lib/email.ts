@@ -45,6 +45,7 @@ export async function sendAccountEmail(
     host: config.host,
     port: config.port,
     secure: config.port === 465,
+    requireTLS: config.port !== 465,
     auth: { user: config.user, pass: config.password }
   });
 
