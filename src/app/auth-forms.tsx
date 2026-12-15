@@ -132,9 +132,9 @@ export function AuthForm({ mode, token = "" }: { mode: AuthMode; token?: string 
             </label>
           )}
 
-          {mode === "verify" && !token && (
+          {(mode === "verify" || mode === "reset") && !token && (
             <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">
-              رابط التأكيد غير صالح. اطلب رابطاً جديداً من صفحة تسجيل الدخول.
+              الرابط غير صالح أو منتهي. اطلب رابطاً جديداً من صفحة الحساب.
             </p>
           )}
 
@@ -143,7 +143,7 @@ export function AuthForm({ mode, token = "" }: { mode: AuthMode; token?: string 
 
           <button
             type="submit"
-            disabled={busy || (mode === "verify" && !token)}
+            disabled={busy || ((mode === "verify" || mode === "reset") && !token)}
             className="mt-2 rounded-xl bg-[var(--brand)] px-5 py-3 font-semibold text-white transition hover:bg-[var(--brand-dark)] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {busy ? "جارٍ التنفيذ…" : labels[mode].submit}
