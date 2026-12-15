@@ -247,6 +247,7 @@ export async function searchStudents(
     ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
     select: {
       id: true,
+      classGroupId: true,
       studentNumber: true,
       firstName: true,
       lastName: true,
