@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 type ClassOption = { id: string; name: string; academicYear: string };
 type AssessmentOption = {
@@ -18,6 +18,7 @@ type GradeStudent = {
   firstName: string;
   lastName: string;
   grade: { id: string; score: number; approved: boolean } | null;
+  originalScore: number | null;
 };
 
 export function GradeWorkspace({
@@ -47,7 +48,7 @@ export function GradeWorkspace({
 
   const selected = assessments.find((assessment) => assessment.id === assessmentId);
 
-  async function loadGrades(id: string) {
+  const loadGrades = useCallback(async (id: string) => {
     if (!id) {
       setStudents([]);
       return;
@@ -60,20 +61,23 @@ export function GradeWorkspace({
       );
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error ?? "تعذر تحميل الدرجات.");
-      setStudents(result.students);
+      setStudents(result.students.map((student: GradeStudent) => ({
+        ...student,
+        originalScore: student.grade?.score ?? null
+      })));
     } catch (cause) {
       setStudents([]);
       setError(cause instanceof Error ? cause.message : "تعذر تحميل الدرجات.");
     } finally {
       setLoading(false);
     }
-  }
+  }, [institutionId]);
 
   useEffect(() => {
     void loadGrades(assessmentId);
-  }, [assessmentId, institutionId]);
+  }, [assessmentId, loadGrades]);
 
-  async function createAssessment(event: React.FormEvent<HTMLFormElement>) {
+  async function createAssessment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
     setError("");
@@ -86,8 +90,12 @@ export function GradeWorkspace({
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error ?? "تعذر إنشاء التقييم.");
-      setAssessments((current) => [result.assessment, ...current]);
-      setAssessmentId(result.assessment.id);
+      const refreshed = await fetch(`/api/v1/institutions/${encodeURIComponent(institutionId)}/assessments`);
+      const data = await refreshed.json().catch(() => ({}));
+      if (refreshed.ok) {
+        setAssessments(data.assessments);
+        setAssessmentId(result.assessment.id);
+      }
       setTitle("");
       setSubject("");
       setMessage("تم إنشاء التقييم.");
@@ -104,7 +112,9 @@ export function GradeWorkspace({
         ? { ...student, grade: value === "" ? null : {
             id: student.grade?.id ?? "",
             score: Number(value),
-            approved: student.grade?.approved ?? false
+            approved: student.grade?.approved ?? false,
+          },
+          originalScore: student.originalScore
           } }
         : student
     ));
@@ -119,17 +129,11 @@ export function GradeWorkspace({
       return;
     }
     const corrections = students.some((student) =>
-      student.grade && student.grade.id && student.grade.score !== initialAssessments
-        .find((assessment) => assessment.id === selected.id)?._count.grades
+      student.grade && student.originalScore !== null && student.grade.score !== student.originalScore
     );
-    const changedExisting = students.some((student) =>
-      student.grade?.id && student.grade.approved
-    );
-    const confirmCorrections = changedExisting
-      ? window.confirm("قد يؤدي الحفظ إلى تصحيح درجات معتمدة. يلزم اعتماد مخول وتأكيدك. هل تريد المتابعة؟")
-      : corrections
-        ? window.confirm("سيتم تحديث درجات موجودة. هل تريد المتابعة؟")
-        : false;
+    const confirmCorrections = corrections
+      ? window.confirm("سيتم تعديل درجات قائمة. يلزم اعتماد مخول وتأكيدك. هل تريد المتابعة؟")
+      : false;
     setBusy(true);
     setError("");
     setMessage("");
@@ -149,6 +153,9 @@ export function GradeWorkspace({
       if (!response.ok) throw new Error(result.error ?? "تعذر حفظ الدرجات.");
       setMessage(`تم الحفظ: ${result.created} جديد، ${result.updated} تصحيح، ${result.unchanged} دون تغيير.`);
       await loadGrades(selected.id);
+      const refreshed = await fetch(`/api/v1/institutions/${encodeURIComponent(institutionId)}/assessments`);
+      const data = await refreshed.json().catch(() => ({}));
+      if (refreshed.ok) setAssessments(data.assessments);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "تعذر حفظ الدرجات.");
     } finally {
@@ -226,7 +233,7 @@ export function GradeWorkspace({
                 {students.map((student) => (
                   <div key={student.id} className="grid items-center gap-3 rounded-xl border border-[var(--border)] p-3 sm:grid-cols-[1fr_150px_110px]">
                     <div><p className="font-semibold">{student.firstName} {student.lastName}</p><p className="text-xs text-[var(--muted)]" dir="ltr">{student.studentNumber}</p></div>
-                    <input aria-label={`درجة ${student.firstName} ${student.lastName}`} type="number" min="0" max={selected?.maxScore} step="0.01" value={student.grade?.score ?? ""} disabled={!canEnter} onChange={(event) => setGrade(student.id, event.target.value)} className="rounded-lg border border-[var(--border)] px-3 py-2 disabled:bg-[var(--background)]" dir="ltr" />
+                    <input aria-label={`درجة ${student.firstName} ${student.lastName}`} type="number" min="0" max={selected?.maxScore} step="0.01" value={student.grade?.score ?? ""} disabled={!canEnter || (!!student.grade?.id && !canApprove)} onChange={(event) => setGrade(student.id, event.target.value)} className="rounded-lg border border-[var(--border)] px-3 py-2 disabled:bg-[var(--background)]" dir="ltr" />
                     <span className="text-xs text-[var(--muted)]">{student.grade?.approved ? "معتمدة" : student.grade ? "مسجلة" : "دون درجة"}</span>
                   </div>
                 ))}
