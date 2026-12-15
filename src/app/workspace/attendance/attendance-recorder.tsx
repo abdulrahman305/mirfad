@@ -13,13 +13,6 @@ type AttendanceRow = {
   originalStatus: Status;
 };
 
-const statusLabels: Record<Exclude<Status, null>, string> = {
-  PRESENT: "حاضر",
-  ABSENT: "غائب",
-  LATE: "متأخر",
-  EXCUSED: "بعذر"
-};
-
 export function AttendanceRecorder({
   institutionId,
   classes,
