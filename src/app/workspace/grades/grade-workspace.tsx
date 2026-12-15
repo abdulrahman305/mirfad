@@ -107,17 +107,17 @@ export function GradeWorkspace({
   }
 
   function setGrade(studentId: string, value: string) {
-    setStudents((current) => current.map((student) =>
-      student.id === studentId
-        ? { ...student, grade: value === "" ? null : {
-            id: student.grade?.id ?? "",
-            score: Number(value),
-            approved: student.grade?.approved ?? false,
-          },
-          originalScore: student.originalScore
-          } }
-        : student
-    ));
+    setStudents((current) => current.map((student) => {
+      if (student.id !== studentId) return student;
+      return {
+        ...student,
+        grade: value === "" ? null : {
+          id: student.grade?.id ?? "",
+          score: Number(value),
+          approved: student.grade?.approved ?? false
+        }
+      };
+    }));
   }
 
   async function saveGrades() {
