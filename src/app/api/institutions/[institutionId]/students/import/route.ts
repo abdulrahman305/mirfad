@@ -33,7 +33,19 @@ export async function POST(
       return NextResponse.json({ error: "Provide CSV data or validated student rows." }, { status: 400 });
     }
 
-    const payload = body as { csv?: unknown; classGroupId?: unknown };
+    const payload = body as {
+      csv?: unknown;
+      classGroupId?: unknown;
+      confirm?: unknown;
+      students?: unknown;
+    };
+    if (payload.confirm !== true) {
+      return NextResponse.json(
+        { error: "Preview the file and explicitly confirm before importing." },
+        { status: 400 }
+      );
+    }
+
     let input: unknown = body;
     if (typeof payload.csv === "string") {
       let students;
