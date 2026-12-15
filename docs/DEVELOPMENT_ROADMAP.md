@@ -1,46 +1,36 @@
 # Development Roadmap
 
-## Phase 0 — Foundation
-- [x] Define product principles and initial architecture.
-- [x] Establish Next.js, TypeScript, Tailwind, and Prisma scaffold.
-- [x] Add baseline and additive PostgreSQL migrations for the initial schema and student/class/attendance models.
-- [ ] Install dependencies and validate build/type checks in CI.
-- [x] Add CI steps for type checking, unit tests, lint, and build.
+## Implemented foundation
 
-## Phase 1 — Identity and institutions
-- [ ] Registration with mandatory email verification.
-- [ ] Secure sign-in, session lifecycle, password reset, and rate limits.
-- [ ] Institution creation and membership workflows.
-- [x] Define role-to-operation permission checks for institution-scoped services.
-- [ ] Resolve trusted user and institution context from a verified server session.
-- [ ] Security and authorization tests for authenticated routes and tenant isolation.
+- [x] Next.js App Router, TypeScript, Tailwind, PostgreSQL, Prisma, and CI workflow.
+- [x] MIRFAD email/password identity with mandatory email verification, password recovery, hashed revocable sessions, and account rate limiting.
+- [x] Tenant membership and role permissions resolved from verified cookie or bearer sessions.
+- [x] Student and class registration, search, tenant-scoped profiles, confirmed bulk updates, and duplicate-aware CSV/XLSX import preview and import.
+- [x] Full-class attendance recording, permission-gated corrections, history, absence reports, and CSV exports.
+- [x] Assessment creation, bulk grade entry, correction approval, and publication checks.
+- [x] Constraint-aware timetable generation, teacher availability, conflict-checked edits, and confirmed publishing.
+- [x] Internal notification center and confirmed in-app message delivery.
+- [x] Live operational dashboards and tenant-scoped attendance/grade reports.
+- [x] Deterministic, read-only operations assistant with permission checks.
+- [x] Arabic-first RTL pages for the implemented workflows.
 
-## Phase 2 — Core operational workflows
-- [x] Add initial Student, ClassGroup, and AttendanceRecord data models.
-- [x] Add permission-checked class creation and student search services.
-- [x] Add student CSV parsing, duplicate-aware import preview, and transactional bulk import services.
-- [x] Add a tenant-scoped bulk attendance service with full-roster validation, correction permissions, and audit events.
-- [ ] Connect student and attendance services to authenticated API routes and Arabic-first interfaces.
-- [ ] Support XLSX import, field mapping, and bulk student updates.
-- [ ] Add class and academic structure management interface.
-- [ ] Add attendance history, repeated absence detection, notifications, and reports.
-- [ ] Timetable generation and conflict handling.
-- [ ] Exams and controlled grade entry.
+## Current implementation gaps
 
-## Phase 3 — Communication and insight
-- [ ] Notification center and templates.
-- [ ] Delivery tracking through configured providers.
-- [ ] Reports and exports.
-- [ ] Operational dashboards based on real data.
+- [ ] Add integration tests for authenticated API routes, tenant isolation, role enforcement, and database transaction behavior.
+- [ ] Add end-to-end browser tests for primary workflows, mobile layouts, and RTL behavior.
+- [ ] Validate migration adoption against a restored copy of any existing production database.
+- [ ] Add XLSX field mapping and PDF/XLSX report exports.
+- [ ] Implement external email, SMS, WhatsApp, or push delivery adapters and delivery tracking. Current communication sending creates in-app notifications only.
+- [ ] Add parent/student-linked access, notification templates, and scheduled reporting.
+- [ ] Add an AI provider adapter only when a provider and credentials are configured; the current assistant uses deterministic local rules and does not write data.
+- [ ] Add and exercise operational backup, restore, monitoring, and recovery procedures for the actual deployment.
 
-## Phase 4 — Assisted operations
-- [ ] AI provider abstraction.
-- [ ] Permission-aware read and draft workflows.
-- [ ] Explicit confirmations for sensitive actions.
-- [ ] Auditing and evaluation of assistant outputs.
+## Verification status
 
-## Definition of done
-A feature is complete only when its server-side authorization, validation, error states, tests, and documentation are implemented. Mock data must be clearly labeled and must never be presented as live institutional data.
+The repository defines CI steps for Prisma generation, TypeScript checks, unit tests, lint, and build. As of 2026-12-15, the GitHub Actions API returned no workflow runs for the default branch and the current session could not clone the repository to execute checks locally. Code presence and configured CI are not proof that those checks pass.
 
-## Current release boundary
-Authentication/session handling, verified email delivery, authenticated routes, and operational interfaces are not implemented. Do not deploy this foundation until database migration adoption has been reviewed, Prisma schema validation and CI pass, and authenticated workflow and tenant-isolation tests are added.
+Existing unit tests cover authorization rules, authentication cryptography, student CSV/XLSX parsing, attendance input validation, student workflows, and timetable generation. They do not replace database-backed authorization and tenant-isolation tests.
+
+## Release boundary
+
+The app is an early operational foundation, not production-ready. Before deployment, inspect the actual target host and existing services, confirm the database schema and migration history, take and verify a backup, validate SMTP and HTTPS configuration, run CI and staging workflows, and prepare rollback. Do not change production DNS, services, or databases without the review and approval required by the operations guide.
