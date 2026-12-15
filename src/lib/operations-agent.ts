@@ -153,15 +153,34 @@ export class LocalOperationsProvider implements OperationsProvider {
           include: { slots: { include: { classGroup: { select: { name: true } } } } }
         });
         if (!plan) throw new OperationsAgentError("Timetable plan not found.");
+        const unavailableRows = await prisma.teacherAvailability.findMany({
+          where: {
+            institutionId: context.institutionId,
+            teacherUserId: { in: [...new Set(plan.slots.map((slot) => slot.teacherUserId))] },
+            isAvailable: false
+          },
+          select: { teacherUserId: true, dayOfWeek: true, periodIndex: true }
+        });
+        const unavailable = new Set(unavailableRows.map((item) =>
+          `${item.teacherUserId}:${item.dayOfWeek}:${item.periodIndex}`
+        ));
         const buckets = new Map<string, typeof plan.slots>();
+        const conflicts: OperationsFinding[] = [];
         for (const slot of plan.slots) {
+          if (unavailable.has(`${slot.teacherUserId}:${slot.dayOfWeek}:${slot.periodIndex}`)) {
+            conflicts.push({
+              title: "Teacher availability conflict",
+              detail: `${slot.classGroup.name} / ${slot.subject} is placed during this teacher's unavailable period (day ${slot.dayOfWeek}, period ${slot.periodIndex}).`,
+              source: "TeacherAvailability and TimetableSlot",
+              suggestedNextStep: "Move the lesson to an available period."
+            });
+          }
           for (const key of [
             `class:${slot.classGroupId}:${slot.dayOfWeek}:${slot.periodIndex}`,
             `teacher:${slot.teacherUserId}:${slot.dayOfWeek}:${slot.periodIndex}`,
             ...(slot.roomName ? [`room:${slot.roomName.trim().toLowerCase()}:${slot.dayOfWeek}:${slot.periodIndex}`] : [])
           ]) buckets.set(key, [...(buckets.get(key) ?? []), slot]);
         }
-        const conflicts: OperationsFinding[] = [];
         for (const [key, slots] of buckets) {
           if (slots.length < 2) continue;
           conflicts.push({
