@@ -155,7 +155,7 @@ export async function enterAssessmentGrades(
   return prisma.$transaction(async (tx) => {
     const assessment = await tx.assessment.findFirst({
       where: { id: assessmentId, institutionId: context.institutionId },
-      select: { id: true, classGroupId: true, maxScore: true }
+      select: { id: true, classGroupId: true, maxScore: true, status: true }
     });
     if (!assessment) throw new GradeWorkflowValidationError("Assessment not found.");
 
@@ -183,12 +183,12 @@ export async function enterAssessmentGrades(
       select: { id: true, studentId: true, score: true, approvedAt: true }
     });
     const byStudent = new Map(existing.map((grade) => [grade.studentId, grade]));
-    const corrections = parsed.data.entries.filter((entry) => {
+    const changesExisting = parsed.data.entries.some((entry) => {
       const old = byStudent.get(entry.studentId);
       return old && Number(old.score) !== entry.score;
     });
-
-    if (corrections.length > 0) {
+    const addsToPublished = assessment.status === "PUBLISHED" && parsed.data.entries.some((entry) => !byStudent.has(entry.studentId));
+    if (changesExisting || addsToPublished) {
       if (!parsed.data.confirmCorrections) {
         throw new GradeWorkflowValidationError("Confirm grade corrections before saving.");
       }
@@ -226,11 +226,17 @@ export async function enterAssessmentGrades(
     }
 
     if (changes.length > 0) {
+      if (assessment.status === "PUBLISHED") {
+        await tx.assessment.update({
+          where: { id: assessmentId },
+          data: { status: "DRAFT", publishedAt: null }
+        });
+      }
       await tx.auditEvent.create({
         data: {
           institutionId: context.institutionId,
           actorUserId: context.userId,
-          action: "grades.bulk_entered",
+          action: assessment.status === "PUBLISHED" ? "grades.correction_started" : "grades.bulk_entered",
           entityType: "Assessment",
           entityId: assessmentId,
           metadata: { created, updated, changes }
