@@ -5,6 +5,9 @@ import {
 } from "./auth";
 
 export function hasSameOrigin(request: Request): boolean {
+  const authorization = request.headers.get("authorization") ?? "";
+  if (/^Bearer [A-Za-z0-9_-]{43}$/.test(authorization)) return true;
+
   const origin = request.headers.get("origin");
   const host = new URL(request.url).host;
   if (!origin || !host) return false;
