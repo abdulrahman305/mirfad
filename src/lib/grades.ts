@@ -1,7 +1,6 @@
 import { z } from "zod";
 import {
   assertInstitutionPermission,
-  hasInstitutionPermission,
   type InstitutionContext
 } from "./authorization";
 import { prisma } from "./prisma";
@@ -193,9 +192,7 @@ export async function enterAssessmentGrades(
       if (!parsed.data.confirmCorrections) {
         throw new GradeWorkflowValidationError("Confirm grade corrections before saving.");
       }
-      if (!hasInstitutionPermission(context.role, "grades:approve")) {
-        throw new GradeWorkflowValidationError("Grade corrections require the grade approval permission.");
-      }
+      assertInstitutionPermission(context, "grades:approve");
     }
 
     let created = 0;
@@ -261,11 +258,34 @@ export async function approveAssessmentGrades(
     });
     if (!assessment) throw new GradeWorkflowValidationError("Assessment not found.");
 
+    const [activeStudentCount, recordedStudentCount] = await Promise.all([
+      tx.student.count({
+        where: {
+          institutionId: context.institutionId,
+          classGroupId: assessment.classGroupId,
+          status: "ACTIVE"
+        }
+      }),
+      tx.gradeRecord.count({
+        where: {
+          assessmentId,
+          student: {
+            institutionId: context.institutionId,
+            classGroupId: assessment.classGroupId,
+            status: "ACTIVE"
+          }
+        }
+      })
+    ]);
+    if (activeStudentCount === 0 || recordedStudentCount !== activeStudentCount) {
+      throw new GradeWorkflowValidationError("Enter a grade for every active student before approving and publishing.");
+    }
+
     const grades = await tx.gradeRecord.findMany({
       where: {
         assessmentId,
         approvedAt: null,
-        student: { institutionId: context.institutionId, classGroupId: assessment.classGroupId }
+        student: { institutionId: context.institutionId, classGroupId: assessment.classGroupId, status: "ACTIVE" }
       },
       select: { id: true }
     });
