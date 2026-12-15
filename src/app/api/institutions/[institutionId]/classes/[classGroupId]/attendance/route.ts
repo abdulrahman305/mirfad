@@ -42,13 +42,14 @@ export async function POST(
 
   try {
     const body = await readJson(request);
-    if (!body || typeof body !== "object" || !("date" in body) || !("entries" in body)) {
+    if (!body || typeof body !== "object") {
       return NextResponse.json({ error: "Provide a date and one status for every active student." }, { status: 400 });
     }
+    const values = body as Record<string, unknown>;
     const result = await recordClassAttendance(context, {
       classGroupId,
-      date: body.date as string,
-      entries: body.entries as never
+      date: values.date,
+      entries: values.entries
     });
     return NextResponse.json(result);
   } catch (error) {
