@@ -31,3 +31,16 @@ Plesk's Git webhook is the trigger for publishing. GitHub Actions is used separa
 ## Current deployment status
 
 The project has been cloned into the Plesk deployment flow, but Plesk has not reported a completed deployment. The hosting control panel became unreachable during setup. Automatic deployment cannot be considered active until the Plesk Git repository and push webhook are configured and a successful deployment is confirmed.
+
+## Availability checks
+
+Use `GET /api/health/live` for process liveness. It returns 200 without
+opening a database connection. Use `GET /api/health` for readiness. It
+returns 200 after a database query succeeds and 503 on database failure.
+Set a timeout on the monitor and treat timeouts as failures. Keep
+unready instances out of traffic and investigate database connectivity
+before restarting processes. Exclude both endpoints from proxy caches.
+
+After a release, check both endpoints over HTTPS, then open the Arabic
+home and login pages and verify sign-in with a designated test account.
+A successful database probe alone does not verify migrations or sign-in.
