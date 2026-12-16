@@ -22,6 +22,12 @@ describe("institution role permissions", () => {
     expect(hasInstitutionPermission("TEACHER", "grades:approve")).toBe(false);
   });
 
+  it("keeps grade reports separate from general operational report access", () => {
+    expect(hasInstitutionPermission("STAFF", "reports:read")).toBe(true);
+    expect(hasInstitutionPermission("STAFF", "grades:read")).toBe(false);
+    expect(hasInstitutionPermission("TEACHER", "grades:read")).toBe(true);
+  });
+
   it("denies parent and student operational access", () => {
     for (const role of ["PARENT", "STUDENT"] as const) {
       expect(hasInstitutionPermission(role, "students:read")).toBe(false);

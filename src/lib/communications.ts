@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   assertInstitutionContext,
   assertInstitutionPermission,
+  hasInstitutionPermission,
   type InstitutionContext
 } from "./authorization";
 import { prisma } from "./prisma";
@@ -33,10 +34,20 @@ export async function listCommunicationRecipients(context: InstitutionContext) {
   });
 }
 
+/** Keep non-senders limited to drafts they created. */
+export function buildMessageDraftScope(context: InstitutionContext) {
+  return {
+    institutionId: context.institutionId,
+    ...(hasInstitutionPermission(context.role, "communications:send")
+      ? {}
+      : { createdById: context.userId })
+  };
+}
+
 export async function listMessageDrafts(context: InstitutionContext) {
   assertInstitutionPermission(context, "communications:draft");
   return prisma.messageDraft.findMany({
-    where: { institutionId: context.institutionId },
+    where: buildMessageDraftScope(context),
     orderBy: [{ createdAt: "desc" }],
     take: 100,
     select: {
