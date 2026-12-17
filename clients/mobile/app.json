@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "مِرفاد",
+    "slug": "mirfad-mobile",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/mirfad.png",
+    "userInterfaceStyle": "light",
+    "platforms": ["ios", "android"],
+    "ios": {
+      "bundleIdentifier": "me.mirfad.mobile",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "me.mirfad.mobile",
+      "blockedPermissions": ["android.permission.RECORD_AUDIO"]
+    },
+    "plugins": [
+      ["expo-camera", {
+        "cameraPermission": "مِرفاد يستخدم الكاميرا فقط عند مسح باركود الحضور.",
+        "microphonePermission": false,
+        "recordAudioAndroid": false,
+        "barcodeScannerEnabled": true
+      }]
+    ]
+  }
+}

@@ -1,0 +1,36 @@
+name: MIRFAD AI triage
+on:
+  issues:
+    types: [labeled]
+  pull_request_target:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+jobs:
+  owner-approved-triage:
+    if: vars.MIRFAD_AI_REVIEW_ENABLED == 'true' && github.event.label.name == 'mirfad-ai-review' && (github.event_name == 'issues' || github.event.pull_request.base.ref == github.event.repository.default_branch)
+    runs-on: ubuntu-24.04
+    environment: mirfad-ai-review
+    timeout-minutes: 6
+    steps:
+      # Never check out a public PR's branch in a job that can read a secret.
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - run: node scripts/mirfad-ai-triage.mjs
+        env:
+          OPENAI_API_KEY: ${{ secrets.MIRFAD_OPENAI_API_KEY }}
+          TRIAGE_MODEL: ${{ vars.MIRFAD_AI_REVIEW_MODEL }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mirfad-ai-triage-report
+          path: dist/ai-triage/summary.txt
+          if-no-files-found: error
+          retention-days: 7
+
