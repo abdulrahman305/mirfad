@@ -153,3 +153,62 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+
+  web-validation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: postgresql://mirfad:mirfad@localhost:5432/mirfad?schema=public
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx --no-install prisma generate && npm run typecheck && npm run lint && npm test && npm run build
+
+  publish-downloads:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'abdulrahman305/mirfad'
+    needs: [source-checks, web-validation, android-preview, windows-preview]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          path: downloads
+      - name: Publish verified preview downloads
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_SHA" =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ ]]
+          tag="mirfad-preview-$GITHUB_SHA"
+          if gh release view --repo "$GITHUB_REPOSITORY" "$tag" >/dev/null 2>&1; then
+            echo "A release already exists for this commit. Not replacing it."
+            exit 0
+          fi
+          mkdir -p release-assets
+          install -m 0644 downloads/mirfad-android-apk-preview/mirfad-android-preview.apk release-assets/
+          install -m 0644 downloads/mirfad-windows-win-x64-unsigned-preview/Mirfad-Windows-win-x64-Preview.exe release-assets/
+          install -m 0644 downloads/mirfad-windows-win-arm64-unsigned-preview/Mirfad-Windows-win-arm64-Preview.exe release-assets/
+          install -m 0644 downloads/mirfad-browser-preview/mirfad-browser-preview.zip release-assets/
+          for f in release-assets/*.apk release-assets/*.exe release-assets/*.zip; do test -s "$f"; done
+          (cd release-assets; sha256sum mirfad-android-preview.apk Mirfad-Windows-win-x64-Preview.exe Mirfad-Windows-win-arm64-Preview.exe mirfad-browser-preview.zip > SHA256SUMS.txt)
+          cat > "$RUNNER_TEMP/mirfad-release-notes.txt" <<'NOTES'
+          إصدارات مِرفاد التجريبية بعد اجتياز فحوص GitHub.
+          - أندرويد: ملف APK بتوقيع معاينة لهذا البناء؛ قد تحتاج إزالة المعاينة السابقة قبل تثبيت هذه النسخة.
+          - ويندوز: مثبتات x64 وARM64 تجريبية غير موقّعة توقيع توزيع.
+          - الإضافة: ملف ZIP لكروم وإيدج.
+          لا يتضمن هذا الإصدار ملفًا قابلًا للتثبيت على آيفون، ولا ينشر موقع مِرفاد أو تطبيقات المتاجر.
+          NOTES
+          printf '\nGit commit: %s\nGitHub Actions: %s/%s/actions/runs/%s\n' "$GITHUB_SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" >> "$RUNNER_TEMP/mirfad-release-notes.txt"
+          gh release create "$tag" release-assets/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "مِرفاد | معاينة ${{ github.run_number }}" --notes-file "$RUNNER_TEMP/mirfad-release-notes.txt" --prerelease --latest=false
+
