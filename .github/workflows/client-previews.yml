@@ -1,0 +1,155 @@
+name: MIRFAD client previews
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'clients/**'
+      - 'scripts/build-mirfad-android-preview.sh'
+      - '.github/workflows/client-previews.yml'
+      - 'src/**'
+      - 'public/**'
+  pull_request:
+    paths:
+      - 'clients/**'
+      - 'scripts/build-mirfad-android-preview.sh'
+      - '.github/workflows/client-previews.yml'
+      - 'src/**'
+      - 'public/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mirfad-client-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  source-checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: clients/mobile/package-lock.json
+      - run: node --test clients/browser-tests/package.test.mjs clients/mobile/src/navigation.test.mjs
+      - working-directory: clients/mobile
+        run: npm ci --no-audit --no-fund && npm run typecheck
+      - run: mkdir -p dist/browser && (cd clients/browser && zip -qr ../../dist/browser/mirfad-browser-preview.zip .)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mirfad-browser-preview
+          path: dist/browser/mirfad-browser-preview.zip
+          if-no-files-found: error
+          retention-days: 14
+
+  android-preview:
+    needs: source-checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Check Android SDK
+        run: |
+          test -f "$ANDROID_HOME/platforms/android-36/android.jar"
+          test -x "$ANDROID_HOME/build-tools/36.0.0/apksigner"
+      - name: Build and verify test APK
+        run: MIRFAD_ANDROID_BUILD_TOOLS="$ANDROID_HOME/build-tools/36.0.0" bash scripts/build-mirfad-android-preview.sh dist/android
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mirfad-android-apk-preview
+          path: dist/android/
+          if-no-files-found: error
+          retention-days: 14
+
+  ios-simulator:
+    needs: source-checks
+    runs-on: macos-15
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: clients/mobile
+    env:
+      CI: '1'
+      EXPO_NO_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: clients/mobile/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npx --no-install expo prebuild --platform ios --no-install && pod install --project-directory=ios
+      - name: Build unsigned iOS Simulator application
+        run: |
+          set -euo pipefail
+          workspace=$(find ios -maxdepth 1 -name '*.xcworkspace' -print -quit)
+          test -n "$workspace"
+          scheme=$(xcodebuild -workspace "$workspace" -list -json | node -e 'let s=""; process.stdin.on("data",b=>s+=b); process.stdin.on("end",()=>{const items=JSON.parse(s).workspace.schemes.filter(x=>!x.startsWith("Pods-"));if(items.length!==1)throw Error("Expected one app scheme: "+items.join(","));console.log(items[0]);})')
+          xcodebuild -workspace "$workspace" -scheme "$scheme" -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/mirfad-ios" CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO build
+          app=$(find "$RUNNER_TEMP/mirfad-ios/Build/Products/Release-iphonesimulator" -maxdepth 1 -name '*.app' -print -quit)
+          test -n "$app"
+          mkdir -p "$GITHUB_WORKSPACE/dist/ios"
+          ditto -c -k --keepParent "$app" "$GITHUB_WORKSPACE/dist/ios/mirfad-ios-simulator.zip"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mirfad-ios-simulator-not-for-iphone
+          path: dist/ios/mirfad-ios-simulator.zip
+          if-no-files-found: error
+          retention-days: 14
+
+  windows-preview:
+    needs: source-checks
+    runs-on: windows-2025
+    timeout-minutes: 22
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - rid: win-x64
+            arch: x64compatible
+          - rid: win-arm64
+            arch: arm64
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '10.0.x'
+      - name: Package Windows preview
+        shell: pwsh
+        env:
+          BUILD_RID: ${{ matrix.rid }}
+          ALLOWED_ARCH: ${{ matrix.arch }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $preview = Join-Path $env:RUNNER_TEMP 'mirfad-win'
+          $installer = Join-Path $env:GITHUB_WORKSPACE 'dist/windows'
+          dotnet publish clients/windows/Mirfad.Windows.csproj -c Release -r $env:BUILD_RID --self-contained true -o $preview
+          if ($LASTEXITCODE -ne 0) { throw 'dotnet publish failed' }
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6/ISCC.exe'
+          if (!(Test-Path -LiteralPath $iscc)) { throw 'Inno Setup is not installed on this runner' }
+          & $iscc ("/DPublishDir=" + $preview) ("/DAllowedArch=" + $env:ALLOWED_ARCH) ("/DTargetRid=" + $env:BUILD_RID) ("/O" + $installer) clients/windows/MirfadPreview.iss
+          if ($LASTEXITCODE -ne 0) { throw 'Windows installer build failed' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mirfad-windows-${{ matrix.rid }}-unsigned-preview
+          path: dist/windows/*.exe
+          if-no-files-found: error
+          retention-days: 14
+

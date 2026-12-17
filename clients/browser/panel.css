@@ -1,0 +1,19 @@
+:root { font-family: system-ui, Arial, sans-serif; color: #16382e; background: #f8f7f2; }
+* { box-sizing: border-box; }
+body { margin: 0; height: 100dvh; display: grid; grid-template-rows: auto auto minmax(0, 1fr); }
+header, details { background: #fff; border-block-end: 1px solid #d9e4dc; padding: .65rem .8rem; }
+.brand { display: flex; align-items: center; gap: .45rem; }
+.brand img { width: 1.65rem; height: 1.65rem; }
+h1 { font-size: 1rem; margin: 0; }
+nav { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .55rem; }
+nav button, nav a {
+  min-height: 2.1rem; padding: .25rem .55rem; border: 1px solid #cbd9d0; border-radius: .5rem;
+  color: #144a3c; background: #f3f8f4; font: inherit; font-size: .75rem;
+  text-decoration: none; display: inline-flex; align-items: center; cursor: pointer;
+}
+nav [hidden] { display: none; }
+:focus-visible { outline: 2px solid #145746; outline-offset: 2px; }
+details { font-size: .8rem; line-height: 1.6; }
+details p { margin: .35rem 0; }
+main, iframe { min-height: 0; width: 100%; height: 100%; border: 0; }
+iframe { display: block; background: #f8f7f2; }

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>مساحة مِرفاد</title>
+  <link rel="stylesheet" href="panel.css">
+  <script defer src="panel.js"></script>
+</head>
+<body>
+  <header>
+    <div class="brand"><img src="icons/32.png" alt=""><h1>مساحة مِرفاد</h1></div>
+    <nav aria-label="أدوات الإضافة">
+      <button id="account" type="button">حسابي ومدارسي</button>
+      <button id="reload" type="button">تحديث العرض</button>
+      <button id="widen" type="button">توسيع داخل الإضافة</button>
+      <a href="https://mirfad.me/login" target="_blank" rel="noopener noreferrer">الدخول في تبويب آمن</a>
+    </nav>
+  </header>
+  <details>
+    <summary>إذا رجعت لك شاشة الدخول</summary>
+    <p>سجّل الدخول في التبويب الآمن أعلاه، ثم ارجع للإضافة واضغط «تحديث العرض». موافقة أذونات Teams تظل حسب سياسة جهة حسابك.</p>
+    <a href="https://mirfad.me/" target="_blank" rel="noopener noreferrer">فتح موقع مِرفاد مباشرة</a>
+  </details>
+  <main>
+    <iframe id="workspace" src="https://mirfad.me/account" title="واجهة مِرفاد الكاملة"
+      sandbox="allow-scripts allow-same-origin allow-forms allow-downloads"
+      allow="camera https://mirfad.me"
+      referrerpolicy="no-referrer"></iframe>
+  </main>
+</body>
+</html>
