@@ -52,11 +52,11 @@ function Workspace() {
     return false;
   }, [openExternal]);
 
-  const closeScanner = useCallback(() => setScanner(false), []);
+  const closeScanner = useCallback(() => { scannerLocked.current = true; setScanner(false); }, []);
   useEffect(() => {
     const listener = BackHandler.addEventListener('hardwareBackPress', () => {
       if (scanner) { closeScanner(); return true; }
-      if (canBack) { web.current?.goBack(); return true; }
+      if (canBack) { setProblem(false); web.current?.goBack(); return true; }
       return false;
     });
     return () => listener.remove();
@@ -94,7 +94,7 @@ function Workspace() {
       <View style={styles.tools}>
         <Button title="مساحة العمل" onPress={() => go(ACCOUNT)} />
         <Button title="مسح الحضور" onPress={() => void startScanner()} primary />
-        {canBack ? <Button title="رجوع" onPress={() => web.current?.goBack()} /> : null}
+        {canBack ? <Button title="رجوع" onPress={() => { setProblem(false); web.current?.goBack(); }} /> : null}
       </View>
     </View>
     <View style={styles.content}>

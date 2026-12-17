@@ -9,6 +9,7 @@ import android.graphics.Color;
 import android.hardware.Camera;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Build;
 import android.view.Gravity;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
@@ -24,6 +25,8 @@ import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 import java.net.URI;
 import java.util.Arrays;
 import java.util.concurrent.ExecutorService;
@@ -48,6 +51,7 @@ public class MainActivity extends Activity {
   private int scanGeneration;
   private long lastFrameMillis;
   private ValueCallback<Uri[]> chooser;
+  private OnBackInvokedCallback platformBack;
   private final int CAM_PERMISSION=101, FILE=102;
 
   @Override public void onCreate(Bundle state) {
@@ -108,6 +112,10 @@ public class MainActivity extends Activity {
     });
     content.addView(web,new FrameLayout.LayoutParams(-1,-1));
     web.loadUrl(SITE+"/account");
+    if (Build.VERSION.SDK_INT >= 33) {
+      platformBack = () -> { if (!handleBack()) finish(); };
+      getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, platformBack);
+    }
   }
 
   private int dp(int value){return Math.round(value*getResources().getDisplayMetrics().density);}
@@ -230,11 +238,16 @@ public class MainActivity extends Activity {
   }
   @Override protected void onResume(){super.onResume();active=true;if(scanning&&preview!=null&&preview.getHolder().getSurface().isValid())attachCamera(preview.getHolder());}
   @Override protected void onPause(){active=false;releaseCamera();super.onPause();}
-  @Override public void onBackPressed(){if(scanning)stopScan();else if(web.canGoBack())web.goBack();else super.onBackPressed();}
+  private boolean handleBack(){
+    if(scanning){stopScan();return true;}
+    if(web!=null&&web.canGoBack()){web.goBack();return true;}
+    return false;
+  }
+  @Override public void onBackPressed(){if(!handleBack())super.onBackPressed();}
   @Override protected void onActivityResult(int req,int result,Intent data){
     super.onActivityResult(req,result,data);
     if(req==FILE&&chooser!=null){ValueCallback<Uri[]> cb=chooser;chooser=null;cb.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result,data));}
   }
-  @Override protected void onDestroy(){releaseCamera();decoder.shutdownNow();if(chooser!=null)chooser.onReceiveValue(null);if(web!=null){content.removeView(web);web.destroy();}super.onDestroy();}
+  @Override protected void onDestroy(){if(Build.VERSION.SDK_INT>=33 && platformBack!=null)getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(platformBack);releaseCamera();decoder.shutdownNow();if(chooser!=null)chooser.onReceiveValue(null);if(web!=null){content.removeView(web);web.destroy();}super.onDestroy();}
 }
 
